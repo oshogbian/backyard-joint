@@ -1,0 +1,138 @@
+/**
+ * SAMPLE MENU AND PRICES — replace with what the kitchen actually sells.
+ * Food figures are planning samples. Drink ranges are a guide, not a quote.
+ * Beer and stout ranges come from December 2025 reports. Other drink ranges
+ * are estimates. Orders use the top of each range until the bar confirms.
+ */
+import type { MenuCategory, MenuItem } from "@/lib/types"
+
+export const menuCategories: MenuCategory[] = [
+  { id: "pepper-soup", label: "Pepper soup", blurb: "One bowl. Tell us if you want it mild or extra hot." },
+  { id: "sides", label: "Sides", blurb: "Something to go with the bowl." },
+  { id: "beer", label: "Beer", blurb: "Guide ranges from December 2025 reports. Sold separately, to adults." },
+  { id: "flavoured", label: "Flavoured", blurb: "Estimated ranges. Sold separately, to adults." },
+  { id: "soft", label: "Soft drinks", blurb: "Estimated ranges, except zobo, which is still a sample price." },
+]
+
+function drink(
+  id: string,
+  name: string,
+  portion: string,
+  low: number,
+  high: number,
+  category: MenuItem["category"],
+  description: string,
+  adultsOnly = false,
+): MenuItem {
+  return {
+    id,
+    name,
+    description,
+    price: high,
+    priceLow: low,
+    priceHigh: high,
+    category,
+    portion,
+    adultsOnly: adultsOnly || undefined,
+  }
+}
+
+export const menu: MenuItem[] = [
+  {
+    id: "goat-pepper-soup",
+    name: "Goat pepper soup",
+    description: "Goat in a hot, aromatic broth. The house bowl.",
+    price: 4_500,
+    category: "pepper-soup",
+    portion: "One bowl",
+    spice: "Hot",
+    featured: true,
+  },
+  {
+    id: "catfish-pepper-soup",
+    name: "Catfish pepper soup",
+    description: "Fresh catfish, scent leaves, and pepper.",
+    price: 5_000,
+    category: "pepper-soup",
+    portion: "One bowl",
+    spice: "Hot",
+    featured: true,
+  },
+  {
+    id: "chicken-pepper-soup",
+    name: "Chicken pepper soup",
+    description: "Chicken pepper soup for a milder bite. Ask if you want more pepper.",
+    price: 4_000,
+    category: "pepper-soup",
+    portion: "One bowl",
+    spice: "Medium",
+    featured: true,
+  },
+  {
+    id: "assorted-pepper-soup",
+    name: "Assorted pepper soup",
+    description: "Goat, tripe, and cow leg in one bowl.",
+    price: 5_500,
+    category: "pepper-soup",
+    portion: "One bowl",
+    spice: "Hot",
+  },
+  {
+    id: "boiled-yam",
+    name: "Boiled yam",
+    description: "Plain boiled yam beside the soup.",
+    price: 1_500,
+    category: "sides",
+    portion: "One portion",
+    spice: "Mild",
+  },
+  {
+    id: "fried-plantain",
+    name: "Fried plantain",
+    description: "Ripe plantain, fried to order.",
+    price: 1_500,
+    category: "sides",
+    portion: "One portion",
+    spice: "Mild",
+  },
+  drink("star-lager", "Star Lager", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("gulder", "Gulder", "60cl bottle", 1_200, 1_600, "beer", "A cold bottle.", true),
+  drink("33-export", "33 Export", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("life-continental", "Life Continental", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("goldberg", "Goldberg", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("hero", "Hero", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("trophy-lager", "Trophy Lager", "60cl bottle", 1_300, 2_000, "beer", "A cold bottle.", true),
+  drink("heineken", "Heineken", "60cl bottle", 1_500, 2_500, "beer", "A cold bottle.", true),
+  drink("budweiser", "Budweiser", "60cl bottle", 1_500, 2_500, "beer", "A cold bottle.", true),
+  drink("tiger", "Tiger", "60cl bottle", 1_000, 1_500, "beer", "A cold bottle.", true),
+  drink("guinness-fes", "Guinness Foreign Extra Stout", "45cl bottle", 1_500, 2_000, "beer", "A cold bottle.", true),
+  drink("legend-stout", "Legend Extra Stout", "60cl bottle", 1_500, 2_000, "beer", "A cold bottle.", true),
+  drink("smirnoff-ice", "Smirnoff Ice", "One bottle", 1_500, 2_500, "flavoured", "A cold bottle.", true),
+  drink("desperados", "Desperados", "One bottle", 2_000, 3_000, "flavoured", "A cold bottle.", true),
+  drink("flying-fish", "Flying Fish", "One bottle", 1_500, 2_500, "flavoured", "A cold bottle.", true),
+  drink("star-radler", "Star Radler", "One bottle", 1_000, 1_500, "flavoured", "A cold bottle.", true),
+  drink("orijin", "Orijin", "One bottle", 1_000, 1_500, "flavoured", "A cold bottle.", true),
+  drink("coke", "Coke", "50cl", 500, 800, "soft", "A cold bottle."),
+  drink("fanta", "Fanta", "50cl", 500, 800, "soft", "A cold bottle."),
+  drink("sprite", "Sprite", "50cl", 500, 800, "soft", "A cold bottle."),
+  drink("pepsi", "Pepsi", "50cl", 500, 800, "soft", "A cold bottle."),
+  drink("seven-up", "7Up", "50cl", 500, 800, "soft", "A cold bottle."),
+  drink("maltina", "Maltina", "One bottle", 800, 1_200, "soft", "A chilled bottle."),
+  drink("malta-guinness", "Malta Guinness", "One bottle", 800, 1_200, "soft", "A chilled bottle."),
+  drink("amstel-malta", "Amstel Malta", "One bottle", 800, 1_200, "soft", "A chilled bottle."),
+  drink("water", "Bottled water", "75cl", 300, 500, "soft", "A sealed bottle."),
+  drink("sachet-water", "Sachet water", "Bag of 20", 400, 700, "soft", "A bag of sachets."),
+  drink("chivita", "Chivita", "1 litre", 2_000, 3_000, "soft", "A carton."),
+  drink("five-alive", "5 Alive", "1 litre", 2_000, 3_000, "soft", "A carton."),
+  drink("fearless", "Fearless", "One can", 800, 1_500, "soft", "A cold can."),
+  drink("predator", "Predator", "One can", 800, 1_500, "soft", "A cold can."),
+  drink("power-horse", "Power Horse", "One can", 800, 1_500, "soft", "A cold can."),
+  {
+    id: "zobo",
+    name: "Zobo",
+    description: "Cold hibiscus, not sweetened to a syrup.",
+    price: 1_500,
+    category: "soft",
+    portion: "One glass",
+  },
+]

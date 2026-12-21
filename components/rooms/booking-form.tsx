@@ -1,0 +1,822 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useCart } from "@/components/cart/cart"
+import { site } from "@/config/site"
+import { listSoups } from "@/lib/data"
+import { Button } from "@/components/ui/button"
+import { fieldClass, Field } from "@/components/ui/field"
+import { bookingQuote, durationHours, validateBooking, type BookingDraft, type FieldErrors } from "@/lib/forms"
+import { formatClock12, formatNaira, formatStayDate, parseISODate, todayISO } from "@/lib/format"
+import { buildBookingMessage } from "@/lib/messages"
+import { isValidNgPhone } from "@/lib/validation"
+import { CopyMessage } from "@/components/ui/copy-message"
+import { whatsappHref, whatsappReady } from "@/lib/whatsapp"
+import type { DurationHours, MenuItem, Room } from "@/lib/types"
+
+type Ask =
+  | { id: "day" }
+  | { id: "tomorrow" }
+  | { id: "window" }
+  | { id: "dates"; dates: string[] }
+  | { id: "calendar" }
+  | { id: "time"; times: string[] }
+  | { id: "length" }
+  | { id: "longer" }
+  | { id: "adults" }
+  | { id: "room-one" }
+  | { id: "doubles" }
+  | { id: "soup" }
+  | { id: "soup-group" }
+  | { id: "soup-pick"; ids: [string, string] }
+  | { id: "bowls"; count: number }
+  | { id: "details" }
+
+type Frame = { ask: Ask; draft: BookingDraft }
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const sendClass =
+  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-5 text-center text-sm font-semibold uppercase tracking-[0.14em] text-paper"
+
+function addDays(iso: string, days: number): string {
+  const date = parseISODate(iso)
+  if (!date) return iso
+  date.setDate(date.getDate() + days)
+  return todayISO(date)
+}
+
+function dayButtonLabel(iso: string, today: string): string {
+  if (iso === today) return "Today"
+  if (iso === addDays(today, 1)) return "Tomorrow"
+  const date = parseISODate(iso)
+  if (!date) return iso
+  return `${weekdays[date.getDay()].slice(0, 3)} ${date.getDate()}`
+}
+
+function startsFor(iso: string, now: Date | null): string[] {
+  const date = parseISODate(iso)
+  if (!date) return []
+  const hours = site.hours.find((row) => row.day === weekdays[date.getDay()])
+  if (!hours) return []
+  const open = Number(hours.opens.slice(0, 2))
+  const close = Number(hours.closes.slice(0, 2))
+  const times: string[] = []
+  for (let hour = open; hour < close; hour += 1) times.push(`${String(hour).padStart(2, "0")}:00`)
+  if (!now || todayISO(now) !== iso) return times
+  return times.filter((time) => {
+    const hour = Number(time.slice(0, 2))
+    return hour > now.getHours() || (hour === now.getHours() && now.getMinutes() === 0)
+  })
+}
+
+function split<T>(items: T[]): [T[], T[]] {
+  const mid = Math.ceil(items.length / 2)
+  return [items.slice(0, mid), items.slice(mid)]
+}
+
+function rangeTitle(dates: string[], today: string): string {
+  if (dates.length === 1) return dayButtonLabel(dates[0], today)
+  return `${dayButtonLabel(dates[0], today)} to ${dayButtonLabel(dates[dates.length - 1], today)}`
+}
+
+function timeTitle(times: string[]): string {
+  if (times.length === 1) return formatClock12(times[0])
+  return `${formatClock12(times[0])} to ${formatClock12(times[times.length - 1])}`
+}
+
+function askTitle(ask: Ask): string {
+  if (ask.id === "day") return "Which day do you want the room?"
+  if (ask.id === "tomorrow") return "Is the room for tomorrow?"
+  if (ask.id === "window") return "Is the day in the next two weeks?"
+  if (ask.id === "dates") return "Which days?"
+  if (ask.id === "calendar") return "Which later day?"
+  if (ask.id === "time") return "When will you arrive?"
+  if (ask.id === "length" || ask.id === "longer") return "How long do you want the room?"
+  if (ask.id === "adults") return "How many adults?"
+  if (ask.id === "room-one" || ask.id === "doubles") return "Which room?"
+  if (ask.id === "soup") return "Do you want pepper soup?"
+  if (ask.id === "soup-group" || ask.id === "soup-pick") return "Which pepper soup?"
+  if (ask.id === "bowls") return "How many bowls?"
+  return "Your name and phone"
+}
+
+function laterDates(today: string): string[] {
+  return Array.from({ length: 12 }, (_, index) => addDays(today, index + 2))
+}
+
+export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; defaultSlug?: string }) {
+  const soups = listSoups()
+  const preset = defaultSlug ? rooms.find((room) => room.slug === defaultSlug) : undefined
+  const blank: BookingDraft = {
+    roomSlug: preset?.slug ?? "",
+    date: "",
+    start: "",
+    duration: "",
+    guests: preset?.capacity === 1 ? "1" : "",
+    soupId: "",
+    soupQty: "1",
+    name: "",
+    phone: "",
+    notes: "",
+    rules: false,
+  }
+  const [stack, setStack] = useState<Frame[]>([{ ask: { id: "day" }, draft: blank }])
+  const [submitted, setSubmitted] = useState(false)
+  const [phoneTouched, setPhoneTouched] = useState(false)
+  const [clockErrors, setClockErrors] = useState<FieldErrors>({})
+  const [readyUrl, setReadyUrl] = useState("")
+  const [readyMessage, setReadyMessage] = useState("")
+  const [barCopied, setBarCopied] = useState(false)
+  const [today, setToday] = useState("")
+  const [clock, setClock] = useState<Date | null>(null)
+  const [showNote, setShowNote] = useState(false)
+  const [calendarDay, setCalendarDay] = useState("")
+  const sendRef = useRef<HTMLAnchorElement>(null)
+  const previousAsk = useRef(1)
+  const { count: orderCount } = useCart()
+
+  const frame = stack[stack.length - 1]
+  const draft = frame.draft
+  const ask = frame.ask
+  const room = useMemo(() => rooms.find((item) => item.slug === draft.roomSlug), [rooms, draft.roomSlug])
+  const quote = bookingQuote(draft, room)
+  const errors = validateBooking(draft, room)
+  const visible: FieldErrors = { ...clockErrors }
+  if (submitted) Object.assign(visible, errors, clockErrors)
+  if (phoneTouched && !submitted && errors.phone && draft.phone.trim()) visible.phone = errors.phone
+
+  const hours = durationHours(draft.duration)
+  const phoneReady = isValidNgPhone(draft.phone)
+  const fromPrice = hours ? Math.min(...rooms.map((item) => item.rates[hours])) : Math.min(...rooms.map((item) => item.rates[3]))
+  const onDetails = ask.id === "details"
+
+  useEffect(() => {
+    const frameId = requestAnimationFrame(() => {
+      const now = new Date()
+      setToday(todayISO(now))
+      setClock(now)
+    })
+    return () => cancelAnimationFrame(frameId)
+  }, [])
+
+  function placeInView(id: string) {
+    const node = document.getElementById(id)
+    const header = document.querySelector("header")
+    if (!node || !header) return
+    const gap = header.getBoundingClientRect().bottom + 12
+    const top = node.getBoundingClientRect().top + window.scrollY - gap
+    window.scrollTo({ top: Math.max(0, top) })
+  }
+
+  useEffect(() => {
+    if (!readyUrl) return
+    const frameId = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        placeInView("book")
+      })
+    })
+    return () => cancelAnimationFrame(frameId)
+  }, [readyUrl])
+
+  useEffect(() => {
+    if (previousAsk.current === stack.length) return
+    previousAsk.current = stack.length
+    placeInView("book")
+    document.getElementById("book-question")?.focus({ preventScroll: true })
+  }, [stack.length])
+
+  function advance(nextAsk: Ask, patch: Partial<BookingDraft>) {
+    setStack((current) => {
+      const last = current[current.length - 1]
+      return [...current, { ask: nextAsk, draft: { ...last.draft, ...patch } }]
+    })
+    setClockErrors({})
+    setReadyUrl("")
+    setSubmitted(false)
+  }
+
+  function update<K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) {
+    setStack((current) => {
+      const next = current.slice()
+      const last = next[next.length - 1]
+      next[next.length - 1] = { ...last, draft: { ...last.draft, [key]: value } }
+      return next
+    })
+    setClockErrors({})
+    setReadyUrl("")
+  }
+
+  function goBack() {
+    setStack((current) => (current.length > 1 ? current.slice(0, -1) : current))
+    setClockErrors({})
+    setSubmitted(false)
+  }
+
+  function afterDate(iso: string): Ask {
+    return { id: "time", times: startsFor(iso, clock) }
+  }
+
+  function afterLength(next: BookingDraft): Ask {
+    const chosen = rooms.find((item) => item.slug === next.roomSlug)
+    if (chosen?.capacity === 1) return { id: "soup" }
+    if (chosen) return { id: "adults" }
+    return { id: "adults" }
+  }
+
+  function afterAdults(next: BookingDraft): Ask {
+    if (next.roomSlug) return { id: "soup" }
+    if (next.guests === "1") return { id: "room-one" }
+    return { id: "doubles" }
+  }
+
+  function pickDate(iso: string) {
+    advance(afterDate(iso), { date: iso, start: "" })
+  }
+
+  function pickDates(dates: string[]) {
+    if (dates.length === 1) {
+      pickDate(dates[0])
+      return
+    }
+    advance({ id: "dates", dates }, {})
+  }
+
+  function pickTimes(times: string[]) {
+    if (times.length === 1) {
+      advance({ id: "length" }, { start: times[0] })
+      return
+    }
+    advance({ id: "time", times }, {})
+  }
+
+  function pickDuration(value: DurationHours) {
+    const next = { ...draft, duration: String(value) }
+    const chosen = rooms.find((item) => item.slug === next.roomSlug)
+    advance(afterLength(next), { duration: String(value), guests: chosen?.capacity === 1 ? "1" : next.guests })
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    setSubmitted(true)
+    const nowErrors = validateBooking(draft, room, new Date())
+    setClockErrors(nowErrors)
+    const first = (["date", "start", "duration", "room", "guests", "soup", "name", "phone", "notes", "rules"] as const).find((key) => nowErrors[key])
+    if (first || !room || !quote?.endLabel) {
+      if (first === "date") setStack([{ ask: { id: "day" }, draft }])
+      else if (first === "start" && draft.date) setStack((current) => [...current, { ask: { id: "time", times: startsFor(draft.date, new Date()) }, draft }])
+      else if (first === "duration") setStack((current) => [...current, { ask: { id: "length" }, draft }])
+      else if (first === "room" || first === "guests") setStack((current) => [...current, { ask: { id: "adults" }, draft }])
+      else if (first === "soup") setStack((current) => [...current, { ask: { id: "soup" }, draft }])
+      else if (first) document.getElementById(`book-${first}`)?.focus({ preventScroll: true })
+      return
+    }
+    const message = buildBookingMessage({
+      roomName: room.name,
+      startLabel: quote.startLabel,
+      endLabel: quote.endLabel,
+      hours: quote.hours,
+      guests: Number(draft.guests),
+      roomTotal: quote.roomTotal,
+      soupName: quote.soupName,
+      soupQty: quote.soupQty,
+      foodTotal: quote.foodTotal,
+      total: quote.total,
+      name: draft.name,
+      phone: quote.phone,
+      notes: draft.notes,
+    })
+    setReadyMessage(message)
+    setReadyUrl(whatsappHref(message))
+  }
+
+  const priceLine =
+    quote && draft.date ? formatNaira(quote.total) : room && hours ? formatNaira(room.rates[hours]) : `From ${formatNaira(fromPrice)}`
+  const chosenLine = [
+    draft.date ? formatStayDate(draft.date) : null,
+    draft.start || null,
+    draft.duration ? `${draft.duration} hours` : null,
+    room?.name ?? null,
+    draft.guests ? `${draft.guests} ${draft.guests === "1" ? "adult" : "adults"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
+  if (readyUrl && quote && room) {
+    return (
+      <div id="book" className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">Ready to send</p>
+        <h2 className="mt-2 font-display text-2xl font-medium leading-tight md:text-3xl">
+          {whatsappReady() ? "Tap Open WhatsApp and send this message." : "Copy this booking message."}
+        </h2>
+        <p className="mt-2 text-base text-muted">Nothing is paid on this page. Pay after we confirm the room.</p>
+        <dl className="mt-5 space-y-3 text-base">
+          <div>
+            <dt className="text-sm text-muted">Day and time</dt>
+            <dd className="font-semibold">
+              {quote.startLabel} to {quote.endLabel}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">Room</dt>
+            <dd className="font-semibold">
+              {room.name}, {draft.guests} {draft.guests === "1" ? "adult" : "adults"}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{quote.soupQty > 0 ? `${quote.soupQty}× ${quote.soupName}` : "No pepper soup"}</dt>
+            <dd>{formatNaira(quote.foodTotal)}</dd>
+          </div>
+          <div className="flex items-end justify-between gap-3 border-t border-ink/10 pt-3">
+            <dt className="font-semibold">Total before any tax</dt>
+            <dd data-testid="booking-total" className="font-display text-3xl leading-none">
+              {formatNaira(quote.total)}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-3 text-sm text-muted">This is a sample price, not a final quote. Beer is not in this message.</p>
+        {whatsappReady() ? (
+          <a ref={sendRef} data-testid="booking-wa-link" href={readyUrl} target="_blank" rel="noopener noreferrer" className={`btn-motion ${sendClass} mt-4`}>
+            Open WhatsApp
+          </a>
+        ) : (
+          <CopyMessage message={readyMessage} actionId="booking-copy" hideActionOnPhone />
+        )}
+        <button
+          type="button"
+          className="mt-3 min-h-12 w-full text-base font-semibold text-forest underline"
+          onClick={() => {
+            setReadyUrl("")
+            setReadyMessage("")
+            setBarCopied(false)
+          }}
+        >
+          Change the booking
+        </button>
+        {whatsappReady() ? null : (
+          <div
+            className="fixed inset-x-0 z-30 border-t border-ink/15 bg-paper px-3 py-2 md:hidden"
+            style={{ bottom: `calc(${orderCount > 0 ? "7rem" : "3.5rem"} + env(safe-area-inset-bottom))` }}
+          >
+            <button
+              type="button"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-5 text-center text-sm font-semibold uppercase tracking-[0.14em] text-paper"
+              onClick={() => {
+                void navigator.clipboard.writeText(readyMessage).then(() => setBarCopied(true)).catch(() => setBarCopied(false))
+              }}
+            >
+              {barCopied ? "Copied" : "Copy the message"}
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const doubles = rooms.filter((item) => item.capacity > 1)
+  const rest = rooms.find((item) => item.capacity === 1)
+  const soupPrice = Math.min(...soups.map((item) => item.price))
+
+  return (
+    <>
+      <form id="book" onSubmit={onSubmit} noValidate className="panel rounded-[1.6rem] p-4 sm:p-6">
+        <p className="text-sm font-semibold text-gold-ink">Tap one of the two choices</p>
+        <h2 id="book-question" tabIndex={-1} className="mt-1 font-display text-[1.7rem] font-medium leading-tight outline-none md:text-3xl">
+          {askTitle(ask)}
+        </h2>
+        <div className="mt-4 hidden items-end justify-between gap-3 md:flex">
+          <div>
+            <p className="text-sm font-semibold text-gold-ink">Sample total</p>
+            <p data-testid="booking-total" className="font-display text-3xl leading-none">
+              {priceLine}
+            </p>
+          </div>
+          <p className="max-w-[14rem] text-right text-sm text-muted">
+            {quote?.endLabel && draft.date && draft.start ? `You leave at ${quote.endLabel.split(", ").at(-1)}` : "Updates as you choose."}
+          </p>
+        </div>
+
+        {draft.date || stack.length > 1 ? (
+          <div className="mt-3 flex items-end justify-between gap-3 md:hidden">
+            <div>
+              <p className="text-sm font-semibold text-gold-ink">Sample total</p>
+              <p className="font-display text-2xl leading-none">{priceLine}</p>
+            </div>
+            {stack.length > 1 ? (
+              <button type="button" className="min-h-12 px-1 text-base font-semibold" onClick={goBack}>
+                Back
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {chosenLine ? <p className="mt-3 text-sm text-ink">{chosenLine}</p> : null}
+        {preset && !chosenLine.includes(preset.name) ? <p className="mt-1 text-sm text-muted">This booking is for {preset.name}.</p> : null}
+
+        <div className="choice-arrive mt-4" id="book-choices" key={`${ask.id}-${stack.length}`}>
+          {!today || !clock ? <p className="text-base text-muted">Loading the days…</p> : null}
+
+          {today && clock && ask.id === "day" ? (
+            <ChoicePair
+              left={{ title: "Today", detail: formatStayDate(today), onClick: () => pickDate(today) }}
+              right={{ title: "Another day", detail: "Tomorrow or later", onClick: () => advance({ id: "tomorrow" }, {}) }}
+            />
+          ) : null}
+
+          {today && ask.id === "tomorrow" ? (
+            <ChoicePair
+              left={{ title: "Tomorrow", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
+              right={{ title: "A later day", detail: "After tomorrow", onClick: () => advance({ id: "window" }, {}) }}
+            />
+          ) : null}
+
+          {today && ask.id === "window" ? (
+            <ChoicePair
+              left={{
+                title: "In the next two weeks",
+                detail: `${formatStayDate(laterDates(today)[0])} to ${formatStayDate(laterDates(today).at(-1) ?? "")}`,
+                onClick: () => pickDates(laterDates(today)),
+              }}
+              right={{ title: "A later date", detail: "Pick it on a calendar", onClick: () => advance({ id: "calendar" }, {}) }}
+            />
+          ) : null}
+
+          {today && ask.id === "dates" ? <DateChoices dates={ask.dates} today={today} onPick={pickDates} /> : null}
+
+          {ask.id === "calendar" ? (
+            <div className="grid gap-3">
+              <Field label="Choose the day" error={visible.date}>
+                <input
+                  id="book-date"
+                  className={fieldClass}
+                  type="date"
+                  value={calendarDay}
+                  min={today || undefined}
+                  onChange={(event) => setCalendarDay(event.target.value)}
+                />
+              </Field>
+              <ChoicePair
+                left={{
+                  title: "Use this day",
+                  detail: calendarDay ? formatStayDate(calendarDay) : "Pick the day first",
+                  onClick: () => {
+                    if (!calendarDay || (today && calendarDay < today)) {
+                      setClockErrors({ date: "Tap the day you want the room." })
+                      return
+                    }
+                    pickDate(calendarDay)
+                  },
+                }}
+                right={{ title: "A nearer day", detail: "Go back to the day choices", onClick: goBack }}
+              />
+            </div>
+          ) : null}
+
+          {ask.id === "time" ? (
+            ask.times.length === 0 ? (
+              <div>
+                <p className="text-base text-ink">No start time is left today. Choose another day.</p>
+                <div className="mt-3">
+                  <ChoicePair
+                    left={{ title: "Tomorrow", detail: today ? formatStayDate(addDays(today, 1)) : "", onClick: () => today && pickDate(addDays(today, 1)) }}
+                    right={{ title: "Another day", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
+                  />
+                </div>
+              </div>
+            ) : ask.times.length === 1 ? (
+              <ChoicePair
+                left={{ title: formatClock12(ask.times[0]), detail: "Arrive at this time", onClick: () => pickTimes(ask.times) }}
+                right={{ title: "Another day", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
+              />
+            ) : (
+              <TimeChoices times={ask.times} onPick={pickTimes} />
+            )
+          ) : null}
+
+          {ask.id === "length" ? (
+            <ChoicePair
+              left={{
+                title: "3 hours",
+                detail: `A short rest. ${room ? formatNaira(room.rates[3]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[3])))}`}`,
+                onClick: () => pickDuration(3),
+              }}
+              right={{
+                title: "Longer than 3 hours",
+                detail: "6 hours or 24 hours",
+                onClick: () => advance({ id: "longer" }, {}),
+              }}
+            />
+          ) : null}
+
+          {ask.id === "longer" ? (
+            <ChoicePair
+              left={{
+                title: "6 hours",
+                detail: `Half a day. ${room ? formatNaira(room.rates[6]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[6])))}`}`,
+                onClick: () => pickDuration(6),
+              }}
+              right={{
+                title: "24 hours",
+                detail: `A full day and night. ${room ? formatNaira(room.rates[24]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[24])))}`}`,
+                onClick: () => pickDuration(24),
+              }}
+            />
+          ) : null}
+
+          {ask.id === "adults" ? (
+            <ChoicePair
+              left={{
+                title: "1 adult",
+                detail: room ? `This room is for up to ${room.capacity}.` : "A room for one, or a double.",
+                onClick: () => {
+                  const next = { ...draft, guests: "1" }
+                  advance(afterAdults(next), { guests: "1" })
+                },
+              }}
+              right={{
+                title: "2 adults",
+                detail: room?.capacity === 1 ? "This room is for 1 adult only." : "A double room.",
+                onClick: () => {
+                  if (room?.capacity === 1) {
+                    setClockErrors({ guests: "This room is for 1 adult only. Choose 1 adult." })
+                    return
+                  }
+                  const next = { ...draft, guests: "2" }
+                  advance(afterAdults(next), { guests: "2" })
+                },
+              }}
+            />
+          ) : null}
+          {visible.guests && ask.id === "adults" ? (
+            <p role="alert" className="mt-2 text-base font-medium text-clay">
+              {visible.guests}
+            </p>
+          ) : null}
+
+          {ask.id === "room-one" && rest ? (
+            <ChoicePair
+              left={{
+                title: rest.name,
+                detail: `For 1 adult. ${hours ? formatNaira(rest.rates[hours]) : ""}`,
+                onClick: () => advance({ id: "soup" }, { roomSlug: rest.slug, guests: "1" }),
+              }}
+              right={{
+                title: "A room for two",
+                detail: `Private Double or Corner Room. From ${formatNaira(Math.min(...doubles.map((item) => (hours ? item.rates[hours] : item.rates[3]))))}`,
+                onClick: () => advance({ id: "doubles" }, { guests: "1" }),
+              }}
+            />
+          ) : null}
+
+          {ask.id === "doubles" && doubles.length >= 2 ? (
+            <ChoicePair
+              left={{
+                title: doubles[0].name,
+                detail: `${doubles[0].summary} ${hours ? formatNaira(doubles[0].rates[hours]) : ""}`,
+                onClick: () => advance({ id: "soup" }, { roomSlug: doubles[0].slug }),
+              }}
+              right={{
+                title: doubles[1].name,
+                detail: `${doubles[1].summary} ${hours ? formatNaira(doubles[1].rates[hours]) : ""}`,
+                onClick: () => advance({ id: "soup" }, { roomSlug: doubles[1].slug }),
+              }}
+            />
+          ) : null}
+
+          {ask.id === "soup" ? (
+            <ChoicePair
+              left={{ title: "No food", detail: "₦0. You can order later.", onClick: () => advance({ id: "details" }, { soupId: "", soupQty: "1" }) }}
+              right={{ title: "Yes, pepper soup", detail: `From ${formatNaira(soupPrice)} a bowl`, onClick: () => advance({ id: "soup-group" }, {}) }}
+            />
+          ) : null}
+
+          {ask.id === "soup-group" && soups.length >= 4 ? (
+            <ChoicePair
+              left={{
+                title: "Goat or catfish",
+                detail: `${soups[0].name} or ${soups[1].name}`,
+                onClick: () => advance({ id: "soup-pick", ids: [soups[0].id, soups[1].id] }, {}),
+              }}
+              right={{
+                title: "Chicken or assorted",
+                detail: `${soups[2].name} or ${soups[3].name}`,
+                onClick: () => advance({ id: "soup-pick", ids: [soups[2].id, soups[3].id] }, {}),
+              }}
+            />
+          ) : null}
+
+          {ask.id === "soup-pick" ? <SoupChoices ids={ask.ids} soups={soups} onPick={(id) => advance({ id: "bowls", count: 1 }, { soupId: id, soupQty: "1" })} /> : null}
+
+          {ask.id === "bowls" ? (
+            ask.count >= 5 ? (
+              <ChoicePair
+                left={{ title: "5 bowls", detail: "Five bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "5" }) }}
+                right={{ title: "6 bowls", detail: "Six bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "6" }) }}
+              />
+            ) : (
+              <ChoicePair
+                left={{
+                  title: `${ask.count} ${ask.count === 1 ? "bowl" : "bowls"}`,
+                  detail: ask.count === 1 ? "One bowl" : `${ask.count} bowls`,
+                  onClick: () => advance({ id: "details" }, { soupQty: String(ask.count) }),
+                }}
+                right={{
+                  title: `More than ${ask.count}`,
+                  detail: "Choose a higher number next",
+                  onClick: () => advance({ id: "bowls", count: ask.count + 1 }, {}),
+                }}
+              />
+            )
+          ) : null}
+
+          {ask.id === "details" ? (
+            <section aria-labelledby="book-question">
+              <div className="grid gap-4">
+                <Field label="Your name" error={visible.name}>
+                  <input id="book-name" className={fieldClass} autoComplete="name" value={draft.name} onChange={(event) => update("name", event.target.value)} />
+                </Field>
+                <Field
+                  label="Your phone number"
+                  error={visible.phone}
+                  hint={phoneReady && quote?.phone ? `We will reply on WhatsApp to ${quote.phone}.` : "Use the number you open WhatsApp with."}
+                >
+                  <input
+                    id="book-phone"
+                    className={fieldClass}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="0803 123 4567"
+                    value={draft.phone}
+                    onBlur={() => setPhoneTouched(true)}
+                    onChange={(event) => update("phone", event.target.value)}
+                  />
+                </Field>
+                {showNote ? (
+                  <Field label="A note, if you want" error={visible.notes} hint="Optional. For example, a late arrival.">
+                    <textarea id="book-notes" className={`${fieldClass} min-h-20 py-3`} value={draft.notes} onChange={(event) => update("notes", event.target.value)} />
+                  </Field>
+                ) : (
+                  <button type="button" className="min-h-12 text-left text-base font-semibold text-forest underline" onClick={() => setShowNote(true)}>
+                    Add a note
+                  </button>
+                )}
+              </div>
+
+              {quote && room && draft.date && draft.start ? (
+                <div className="mt-5 text-base">
+                  <p className="font-semibold">Please check this before you send it</p>
+                  <p className="mt-2">
+                    {formatStayDate(draft.date)}, arrive {formatClock12(draft.start)}, leave {quote.endLabel.split(", ").at(-1)}
+                  </p>
+                  <p>
+                    {room.name}, {draft.guests} {draft.guests === "1" ? "adult" : "adults"}
+                  </p>
+                  <p>{quote.soupQty > 0 ? `${quote.soupQty}× ${quote.soupName}` : "No pepper soup"}</p>
+                  <p className="mt-2 font-display text-3xl">{formatNaira(quote.total)}</p>
+                  <p className="mt-1 text-sm text-muted">{site.pricingNote}</p>
+                </div>
+              ) : null}
+
+              <div className="mt-5" id="book-rules" tabIndex={-1}>
+                <p className="text-base font-semibold">Are you 18 or older, and do you accept the house rules?</p>
+                <p className="mt-1 text-sm text-muted">You bring a photo ID to the room. The website does not ask for a copy.</p>
+                <div className="mt-3">
+                  <ChoicePair
+                    left={{
+                      title: "Yes, I agree",
+                      detail: draft.rules ? "You agreed." : "I am 18 or older. I accept the house rules.",
+                      pressed: draft.rules,
+                      onClick: () => update("rules", true),
+                    }}
+                    right={{
+                      title: "Not yet",
+                      detail: "Read the house rules first",
+                      onClick: () => update("rules", false),
+                    }}
+                  />
+                </div>
+                <a href="/policies" className="mt-3 inline-block text-base font-semibold text-forest underline">
+                  Read the house rules
+                </a>
+                {visible.rules ? (
+                  <p role="alert" className="mt-2 text-base font-medium text-clay">
+                    {visible.rules}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+        </div>
+
+        {submitted && Object.keys({ ...errors, ...clockErrors }).length > 0 ? (
+          <p role="alert" className="mt-4 text-base font-medium text-clay">
+            Please finish the item marked above. The message is not sent yet.
+          </p>
+        ) : null}
+
+        <div className="mt-5 hidden gap-3 md:flex">
+          {stack.length > 1 ? (
+            <Button type="button" variant="ghost" className="min-w-28" onClick={goBack}>
+              Back
+            </Button>
+          ) : null}
+          {onDetails ? (
+            <Button type="submit" className="flex-1">
+              See my booking
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      {onDetails ? (
+        <div
+          className="fixed inset-x-0 z-30 flex items-center gap-2 border-t border-ink/15 bg-paper px-3 py-2 md:hidden"
+          style={{ bottom: `calc(${orderCount > 0 ? "7rem" : "3.5rem"} + env(safe-area-inset-bottom))` }}
+        >
+          {stack.length > 1 ? (
+            <button type="button" className="min-h-12 px-2 text-base font-semibold" onClick={goBack}>
+              Back
+            </button>
+          ) : null}
+          <p className="min-w-0 flex-1 font-display text-2xl leading-none">{quote && draft.date ? formatNaira(quote.total) : "Book"}</p>
+          {onDetails ? (
+            <button type="submit" form="book" className="min-h-12 rounded-full bg-ink px-4 text-sm font-semibold uppercase tracking-[0.14em] text-paper">
+              See booking
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div data-book-end className={onDetails ? "h-40 md:hidden" : "h-3 md:hidden"} aria-hidden="true" />
+    </>
+  )
+}
+
+function DateChoices({ dates, today, onPick }: { dates: string[]; today: string; onPick: (dates: string[]) => void }) {
+  const [left, right] = dates.length === 2 ? [[dates[0]], [dates[1]]] : split(dates)
+  return (
+    <ChoicePair
+      left={{
+        title: rangeTitle(left, today),
+        detail: left.length === 1 ? formatStayDate(left[0]) : `${formatStayDate(left[0])} to ${formatStayDate(left[left.length - 1])}`,
+        onClick: () => onPick(left),
+      }}
+      right={{
+        title: rangeTitle(right, today),
+        detail: right.length === 1 ? formatStayDate(right[0]) : `${formatStayDate(right[0])} to ${formatStayDate(right[right.length - 1])}`,
+        onClick: () => onPick(right),
+      }}
+    />
+  )
+}
+
+function TimeChoices({ times, onPick }: { times: string[]; onPick: (times: string[]) => void }) {
+  const [left, right] = times.length === 2 ? [[times[0]], [times[1]]] : split(times)
+  return (
+    <ChoicePair
+      left={{ title: timeTitle(left), detail: left.length === 1 ? "Arrive at this time" : `${left.length} start times`, onClick: () => onPick(left) }}
+      right={{ title: timeTitle(right), detail: right.length === 1 ? "Arrive at this time" : `${right.length} start times`, onClick: () => onPick(right) }}
+    />
+  )
+}
+
+function SoupChoices({ ids, soups, onPick }: { ids: [string, string]; soups: MenuItem[]; onPick: (id: string) => void }) {
+  const left = soups.find((item) => item.id === ids[0])
+  const right = soups.find((item) => item.id === ids[1])
+  if (!left || !right) return null
+  return (
+    <ChoicePair
+      left={{ title: left.name, detail: `${left.spice}. ${formatNaira(left.price)}`, onClick: () => onPick(left.id) }}
+      right={{ title: right.name, detail: `${right.spice}. ${formatNaira(right.price)}`, onClick: () => onPick(right.id) }}
+    />
+  )
+}
+
+function ChoicePair({
+  left,
+  right,
+}: {
+  left: { title: string; detail: string; onClick: () => void; pressed?: boolean }
+  right: { title: string; detail: string; onClick: () => void; pressed?: boolean }
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2" role="group">
+      <ChoiceButton {...left} />
+      <ChoiceButton {...right} />
+    </div>
+  )
+}
+
+function ChoiceButton({ title, detail, onClick, pressed }: { title: string; detail: string; onClick: () => void; pressed?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`min-h-24 w-full rounded-[1.35rem] border px-5 py-4 text-left motion-safe:transition ${pressed ? "border-forest bg-forest text-paper" : "border-ink/10 bg-paper text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)] hover:border-gold"}`}
+    >
+      <span className="block font-display text-2xl leading-tight">{title}</span>
+      <span className={`mt-1 block text-base ${pressed ? "text-cream" : "text-muted"}`}>{detail}</span>
+    </button>
+  )
+}
