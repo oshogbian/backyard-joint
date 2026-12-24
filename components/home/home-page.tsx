@@ -1,5 +1,6 @@
 import { FoodPicks } from "@/components/home/food-picks"
 import { BookingForm } from "@/components/rooms/booking-form"
+import Link from "next/link"
 import { Container } from "@/components/ui/section"
 import { Button } from "@/components/ui/button"
 import { Photo } from "@/components/ui/photo"
@@ -22,32 +23,33 @@ export function HomePage() {
   return (
     <>
       <section className="bg-cream/70">
-        <Container className="grid items-start gap-5 py-4 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-8 lg:py-8">
-          <div className="arrive lg:col-span-5">
+        <Container className="grid items-start gap-5 py-4 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-8 lg:py-12">
+          <div className="arrive lg:col-span-5 lg:row-start-1">
             <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">
               <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
               Backyard Joint
             </p>
-            <h1 className="mt-2 font-display text-[1.9rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-5xl">
+            <h1 className="mt-2 font-display text-[1.9rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-5xl lg:text-[3.6rem]">
               You need a clean room for a few hours.
             </h1>
             <p className="mt-3 text-base text-ink sm:text-lg">A private room, a shower, and a locked door. Stay 3, 6, or 24 hours.</p>
           </div>
 
-          <div className="lg:col-span-7 lg:row-span-2">
+          <div className="lg:sticky lg:top-28 lg:col-span-7 lg:col-start-6 lg:row-span-3 lg:row-start-1">
             <h2 id="book-title" className="font-display text-2xl font-medium tracking-tight">
               Book a room
             </h2>
             <div className="mt-3">
               <BookingForm rooms={rooms} />
             </div>
-            <figure className="mt-5">
-              <Photo src={placePhotos.yard.src} alt={placePhotos.yard.alt} sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[16/10] rounded-[1.5rem]" />
-              <figcaption className="mt-2 text-sm text-muted">Sample photograph. Not a picture of this place.</figcaption>
-            </figure>
           </div>
 
-          <div className="lg:col-span-5">
+          <figure className="lg:col-span-5 lg:row-start-3">
+            <Photo src={placePhotos.yard.src} alt={placePhotos.yard.alt} sizes="(min-width: 1024px) 40vw, 100vw" priority className="aspect-[16/10] rounded-[1.5rem]" />
+            <figcaption className="mt-2 text-sm text-muted">Sample photograph. Not a picture of this place.</figcaption>
+          </figure>
+
+          <div className="lg:col-span-5 lg:row-start-2">
             <h2 id="problem-title" className="font-display text-2xl font-medium tracking-tight">
               What you need
             </h2>
@@ -97,23 +99,37 @@ export function HomePage() {
             Rooms
           </h3>
           <p className="mt-1 text-sm text-muted">Sample photographs. Not pictures of these rooms.</p>
-          <ul className="mt-4 grid gap-4 md:grid-cols-3">
+          <ul className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
             {rooms.map((room) => {
               const photo = roomPhoto(room.slug)
               return (
-              <li key={room.slug} className="panel flex h-full flex-col rounded-[1.5rem] p-3">
-                <Photo src={photo.src} alt={photo.alt} sizes="(min-width: 768px) 30vw, 100vw" className="aspect-[4/3] rounded-[1.15rem]" />
-                <h4 className="mt-3 font-display text-2xl leading-tight">{room.name}</h4>
-                <p className="mt-1 text-sm text-muted">{room.capacity === 1 ? "For 1 adult" : "For 1 or 2 adults"}</p>
-                <p className="mt-3 font-display text-3xl leading-none">{formatNaira(room.rates[3])}</p>
-                <p className="mt-1 text-sm text-muted">sample price for 3 hours</p>
-                <p className="mt-2 text-sm">6 hours {formatNaira(room.rates[6])} · 24 hours {formatNaira(room.rates[24])}</p>
-                <div className="mt-auto pt-4">
-                  <Button href={`/rooms/${room.slug}#book`} className="w-full">
-                    Book this room
-                  </Button>
-                </div>
-              </li>
+                <li key={room.slug} className="panel flex h-full gap-3 rounded-[1.5rem] p-3 md:flex-col">
+                  <Link href={`/rooms/${room.slug}`} className="w-[7.25rem] shrink-0 self-start md:w-full" tabIndex={-1} aria-hidden="true">
+                    <Photo src={photo.src} alt="" sizes="(min-width: 768px) 30vw, 116px" className="aspect-square rounded-[1.1rem] md:aspect-[4/3]" />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h4 className="font-display text-xl leading-tight md:mt-1 md:text-2xl">
+                      <Link href={`/rooms/${room.slug}`} className="hover:text-forest">
+                        {room.name}
+                      </Link>
+                    </h4>
+                    <p className="mt-0.5 text-sm text-muted">{room.capacity === 1 ? "For 1 adult" : "For 1 or 2 adults"}</p>
+                    <p className="mt-2 font-display text-2xl leading-none md:text-3xl">
+                      {formatNaira(room.rates[3])}
+                      <span className="ml-1.5 font-sans text-sm text-muted">for 3 hours</span>
+                    </p>
+                    <p className="mt-1.5 text-[13px] leading-snug md:text-sm">
+                      <span className="whitespace-nowrap">6 hours {formatNaira(room.rates[6])}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span className="whitespace-nowrap">24 hours {formatNaira(room.rates[24])}</span>
+                    </p>
+                    <div className="mt-auto pt-3">
+                      <Button href={`/rooms/${room.slug}#book`} className="min-h-11 w-full px-3 md:min-h-12">
+                        Book this room
+                      </Button>
+                    </div>
+                  </div>
+                </li>
               )
             })}
           </ul>

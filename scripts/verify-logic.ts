@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { getMenuItem, getRoomBySlug } from "../lib/data"
-import { formatClock12, formatNaira, nightsBetween, parseISODate } from "../lib/format"
+import { formatClock12, formatNaira, lagosNow, nightsBetween, parseISODate } from "../lib/format"
+import { openStatus } from "../lib/hours"
 import { bookingQuote, validateBooking, validateOrder } from "../lib/forms"
 import { buildBookingMessage, buildOrderMessage } from "../lib/messages"
 import { formatNgPhone, isValidNgPhone, normalizeNgPhone } from "../lib/validation"
@@ -21,6 +22,14 @@ assert.equal(formatClock12("12:00"), "12:00 PM")
 assert.equal(formatClock12("00:00"), "12:00 AM")
 assert.equal(formatClock12("14:00"), "2:00 PM")
 assert.equal(formatClock12("23:00"), "11:00 PM")
+
+const lagos = lagosNow(new Date(Date.UTC(2026, 11, 24, 23, 30)))
+assert.equal(lagos.getDate(), 25, "23:30 UTC is already the next day in Lagos")
+assert.equal(lagos.getHours(), 0)
+assert.equal(openStatus(new Date(2026, 11, 24, 9, 0))?.label, "Open now · closes 10:00 PM")
+assert.equal(openStatus(new Date(2026, 11, 24, 7, 0))?.label, "Closed now · opens 8:00 AM today")
+assert.equal(openStatus(new Date(2026, 11, 24, 22, 30))?.label, "Closed now · opens 8:00 AM tomorrow")
+assert.equal(openStatus(new Date(2026, 11, 25, 22, 30))?.open, true, "Friday runs to 11:00 PM")
 
 for (const sample of ["08031234567", "0803 123 4567", "+234 803 123 4567", "2348031234567", "+2348031234567"]) {
   assert.equal(normalizeNgPhone(sample), "08031234567", sample)

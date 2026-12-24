@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next"
 import { DM_Sans, Fraunces } from "next/font/google"
-import { Suspense } from "react"
 import { CartDrawer } from "@/components/cart/cart"
 import { MotionRoot } from "@/components/motion-root"
 import { TouchPress } from "@/components/touch-press"
@@ -73,9 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to content
           </a>
-          <Suspense fallback={<div className="h-16 border-b border-ink/10 bg-paper" />}>
-            <Header />
-          </Suspense>
+          <Header />
           <main id="main" tabIndex={-1} className="pb-36 outline-none md:pb-0">
             {children}
           </main>

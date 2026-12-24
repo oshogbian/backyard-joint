@@ -20,9 +20,9 @@ export default function RoomsPage() {
       <h1 className="mt-3 max-w-4xl font-display text-4xl font-medium tracking-tight sm:mt-5 sm:text-display">Choose a room.</h1>
       <p className="mt-3 max-w-2xl text-base text-muted sm:mt-4 sm:text-lg">Sample prices for the room. Food is separate. Sample photographs, not pictures of these rooms.</p>
       <ul className="mt-6 grid gap-5 sm:mt-10 lg:grid-cols-3">
-        {rooms.map((room) => (
+        {rooms.map((room, index) => (
           <li key={room.slug}>
-            <RoomCard room={room} />
+            <RoomCard room={room} priority={index === 0} />
           </li>
         ))}
       </ul>

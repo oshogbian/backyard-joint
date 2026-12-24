@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { site } from "@/config/site"
 import { Logo } from "@/components/ui/logo"
+import { OpenNow } from "@/components/ui/open-now"
 import { groupedHours, isPublishable, publicAddressLines } from "@/lib/hours"
 import { chatMessage } from "@/lib/messages"
 import { publishedSocials } from "@/lib/site-url"
@@ -18,7 +19,7 @@ export function Footer() {
     <footer className="bg-deep pb-36 text-cream md:pb-0">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
         <div>
-          <Link href="/" aria-label={site.fullName} className="inline-block">
+          <Link href="/" aria-label={site.fullName} className="logo-link inline-block">
             <Logo variant="onDark" kind="stacked" className="h-28 w-28" />
           </Link>
           <p className="mt-4 max-w-sm text-base text-cream/85">A private room and a pepper-soup kitchen, with a door for each.</p>
@@ -60,7 +61,8 @@ export function Footer() {
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-[0.22em]">Hours</h2>
           <div className="mt-3 h-px w-8 bg-gold" aria-hidden="true" />
-          <ul className="mt-4 space-y-1 text-sm">
+          <OpenNow tone="dark" className="mt-4" />
+          <ul className="mt-3 space-y-1 text-sm">
             {hours.map((row) => (
               <li key={row.label} className="flex justify-between gap-4">
                 <span>{row.label}</span>

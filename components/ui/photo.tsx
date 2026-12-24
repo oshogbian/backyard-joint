@@ -16,7 +16,7 @@ export function Photo({
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-sand", className)}>
-      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} preload={priority} loading={priority ? "eager" : "lazy"} className="object-cover" />
     </div>
   )
 }

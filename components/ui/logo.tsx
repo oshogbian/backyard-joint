@@ -14,7 +14,7 @@ type Props = {
 }
 
 export function Logo({ variant = "onLight", kind = "horizontal", className, priority = false }: Props) {
-  const src = variant === "onDark" ? "/brand/logo-on-dark.png" : "/brand/logo.png"
+  const src = variant === "onDark" ? "/brand/logo-on-dark-320.webp" : "/brand/logo-320.webp"
   const [play, setPlay] = useState(false)
   const size =
     kind === "responsive"
@@ -30,9 +30,10 @@ export function Logo({ variant = "onLight", kind = "horizontal", className, prio
       <Image
         src={src}
         alt=""
-        width={1024}
-        height={1024}
-        priority={priority}
+        width={320}
+        height={320}
+        preload={priority}
+        loading={priority ? "eager" : "lazy"}
         unoptimized
         className="logo-mark-image"
         onLoad={() => setPlay(true)}

@@ -8,7 +8,7 @@ export function TouchPress() {
 
     const pressable = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return null
-      return target.closest("button:not(:disabled), .btn-motion, a[aria-label]")
+      return target.closest("button:not(:disabled), .btn-motion, .logo-link")
     }
 
     const press = (event: PointerEvent) => {

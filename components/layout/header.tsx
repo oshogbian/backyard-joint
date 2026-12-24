@@ -32,8 +32,9 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-gold/50 bg-paper/95 pt-[env(safe-area-inset-top)] text-ink backdrop-blur">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-2 sm:px-6 md:gap-2 md:py-3">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/" aria-label={site.fullName} className="flex min-w-0 items-center gap-2" onClick={() => setOpen(false)}>
+          <Link href="/" className="logo-link flex min-w-0 items-center gap-2" onClick={() => setOpen(false)}>
             <Logo kind="responsive" priority />
+            <span className="sr-only min-[360px]:hidden">{site.fullName}</span>
             <span className="hidden min-w-0 leading-tight min-[360px]:block">
               <span className="block whitespace-nowrap font-display text-[0.95rem] font-medium sm:text-lg">{site.name}</span>
               <span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-gold-ink sm:text-[11px]">{site.subtitle}</span>

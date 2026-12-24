@@ -70,6 +70,26 @@ export function formatWhen(dateISO: string, time: string): string {
   return `${formatStayDate(dateISO)}, ${formatClock12(time)}`
 }
 
+const LAGOS_PARTS = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+})
+
+/**
+ * The wall clock in Lagos, as a Date whose local fields read Lagos time.
+ * Booking days and start times compare local fields, so a guest whose phone is set to another zone still sees Lagos hours.
+ */
+export function lagosNow(at: Date = new Date()): Date {
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(LAGOS_PARTS.formatToParts(at).find((item) => item.type === type)?.value ?? 0)
+  return new Date(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"))
+}
+
 export function todayISO(now: Date): string {
   const month = String(now.getMonth() + 1).padStart(2, "0")
   const day = String(now.getDate()).padStart(2, "0")

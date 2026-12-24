@@ -124,7 +124,7 @@ select:focus-visible {
 
 button,
 .btn-motion,
-a[aria-label] {
+.logo-link {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -250,13 +250,6 @@ a[aria-label] {
   .btn-motion {
     animation: btn-settle 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, background-color 0.2s ease, color 0.2s ease;
-  }
-
-  button:not(:disabled),
-  .btn-motion,
-  a[aria-label] {
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
   }
 
   @media (hover: hover) and (pointer: fine) {

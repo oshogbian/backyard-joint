@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 import { BookingForm } from "@/components/rooms/booking-form"
 import { AmenityIcon, amenityLabel } from "@/components/ui/icons"
 import { PhotoSlot } from "@/components/ui/photo-slot"
@@ -26,15 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 }
 
-export default function RoomPage({ params }: { params: Promise<{ slug: string }> }) {
-  return (
-    <Suspense fallback={<Container className="py-16 text-muted">Opening the room…</Container>}>
-      <RoomDetail params={params} />
-    </Suspense>
-  )
-}
-
-async function RoomDetail({ params }: { params: Promise<{ slug: string }> }) {
+export default async function RoomPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const room = getRoomBySlug(slug)
   if (!room) notFound()
@@ -72,12 +63,12 @@ async function RoomDetail({ params }: { params: Promise<{ slug: string }> }) {
           <BookingForm rooms={rooms} defaultSlug={room.slug} />
         </div>
         <div className="order-3">
-          <PhotoSlot title={room.name} slug={room.slug} note="Sample photograph. Not a picture of this room." />
+          <PhotoSlot title={room.name} slug={room.slug} priority note="Sample photograph. Not a picture of this room." />
           <ul className="mt-6 grid grid-cols-3 gap-2">
             {([3, 6, 24] as const).map((hours) => (
-              <li key={hours} className="panel rounded-2xl px-3 py-3">
+              <li key={hours} className="panel min-w-0 rounded-2xl px-2.5 py-3 sm:px-3">
                 <p className="text-xs uppercase tracking-wide text-muted">{hours} hours</p>
-                <p className="font-display text-2xl">{formatNaira(rateFor(room, hours))}</p>
+                <p className="font-display text-[1.3rem] leading-tight sm:text-2xl">{formatNaira(rateFor(room, hours))}</p>
               </li>
             ))}
           </ul>

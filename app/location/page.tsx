@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { ContactForm } from "@/components/contact/contact-form"
+import { OpenNow } from "@/components/ui/open-now"
 import { Photo } from "@/components/ui/photo"
 import { placePhotos } from "@/lib/photos"
 import { Button } from "@/components/ui/button"
@@ -27,7 +28,7 @@ export default function LocationPage() {
   return (
     <Container className="py-12 sm:py-16">
       <div className="grid items-center gap-6 lg:grid-cols-[280px_1fr]">
-        <Photo src={placePhotos.doors.src} alt={placePhotos.doors.alt} sizes="(min-width: 1024px) 280px, 100vw" className="aspect-[4/3] rounded-[1.6rem]" />
+        <Photo src={placePhotos.doors.src} alt={placePhotos.doors.alt} sizes="(min-width: 1024px) 280px, 100vw" priority className="aspect-[4/3] rounded-[1.6rem]" />
         <div>
       <Eyebrow>Location</Eyebrow>
       <h1 className="mt-5 max-w-4xl font-display text-display font-medium tracking-tight">Two doors. One for rooms, one for the restaurant.</h1>
@@ -109,6 +110,7 @@ export default function LocationPage() {
           </div>
           <div>
             <h2 className="font-display text-2xl">Hours a stay can start</h2>
+            <OpenNow className="mt-2" />
             <ul className="mt-2 divide-y divide-line">
               {hours.map((row) => (
                 <li key={row.label} className="flex justify-between gap-4 py-2">

@@ -71,16 +71,18 @@ export function MenuBrowser() {
 
   return (
     <div>
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <label className="block">
+          <span className="sr-only">Search the menu</span>
+          <input type="search" enterKeyHint="search" className={fieldClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search goat, Star, malt…" />
+        </label>
+      </div>
       <div
         ref={barRef}
-        className="sticky z-30 border-b border-line bg-paper py-3"
+        className="sticky z-30 mt-3 border-b border-line bg-paper/95 py-2.5 backdrop-blur sm:py-3"
         style={{ top: "var(--menu-stick, 6.8125rem)" }}
       >
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 sm:px-6">
-          <label className="block">
-            <span className="sr-only">Search the menu</span>
-            <input className={fieldClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search goat, Star, malt…" />
-          </label>
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           <nav className="flex flex-wrap gap-2" aria-label="Menu categories">
             {filtered.map((group) => (
               <a

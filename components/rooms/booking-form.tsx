@@ -7,7 +7,7 @@ import { listSoups } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import { fieldClass, Field } from "@/components/ui/field"
 import { bookingQuote, durationHours, validateBooking, type BookingDraft, type FieldErrors } from "@/lib/forms"
-import { formatClock12, formatNaira, formatStayDate, parseISODate, todayISO } from "@/lib/format"
+import { formatClock12, formatNaira, formatStayDate, lagosNow, parseISODate, todayISO } from "@/lib/format"
 import { buildBookingMessage } from "@/lib/messages"
 import { isValidNgPhone } from "@/lib/validation"
 import { CopyMessage } from "@/components/ui/copy-message"
@@ -147,12 +147,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
 
   const hours = durationHours(draft.duration)
   const phoneReady = isValidNgPhone(draft.phone)
-  const fromPrice = hours ? Math.min(...rooms.map((item) => item.rates[hours])) : Math.min(...rooms.map((item) => item.rates[3]))
+  const priced = room ? [room] : rooms
+  const fromPrice = Math.min(...priced.map((item) => item.rates[hours ?? 3]))
   const onDetails = ask.id === "details"
 
   useEffect(() => {
     const frameId = requestAnimationFrame(() => {
-      const now = new Date()
+      const now = lagosNow()
       setToday(todayISO(now))
       setClock(now)
     })
@@ -258,12 +259,12 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     setSubmitted(true)
-    const nowErrors = validateBooking(draft, room, new Date())
+    const nowErrors = validateBooking(draft, room, lagosNow())
     setClockErrors(nowErrors)
     const first = (["date", "start", "duration", "room", "guests", "soup", "name", "phone", "notes", "rules"] as const).find((key) => nowErrors[key])
     if (first || !room || !quote?.endLabel) {
       if (first === "date") setStack([{ ask: { id: "day" }, draft }])
-      else if (first === "start" && draft.date) setStack((current) => [...current, { ask: { id: "time", times: startsFor(draft.date, new Date()) }, draft }])
+      else if (first === "start" && draft.date) setStack((current) => [...current, { ask: { id: "time", times: startsFor(draft.date, lagosNow()) }, draft }])
       else if (first === "duration") setStack((current) => [...current, { ask: { id: "length" }, draft }])
       else if (first === "room" || first === "guests") setStack((current) => [...current, { ask: { id: "adults" }, draft }])
       else if (first === "soup") setStack((current) => [...current, { ask: { id: "soup" }, draft }])
@@ -293,7 +294,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     quote && draft.date ? formatNaira(quote.total) : room && hours ? formatNaira(room.rates[hours]) : `From ${formatNaira(fromPrice)}`
   const chosenLine = [
     draft.date ? formatStayDate(draft.date) : null,
-    draft.start || null,
+    draft.start ? formatClock12(draft.start) : null,
     draft.duration ? `${draft.duration} hours` : null,
     room?.name ?? null,
     draft.guests ? `${draft.guests} ${draft.guests === "1" ? "adult" : "adults"}` : null,
@@ -413,7 +414,20 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         {preset && !chosenLine.includes(preset.name) ? <p className="mt-1 text-sm text-muted">This booking is for {preset.name}.</p> : null}
 
         <div className="choice-arrive mt-4" id="book-choices" key={`${ask.id}-${stack.length}`}>
-          {!today || !clock ? <p className="text-base text-muted">Loading the days…</p> : null}
+          {!today || !clock ? (
+            <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
+              <span className="sr-only">Loading the days…</span>
+              {[
+                ["Today", "\u00a0"],
+                ["Another day", "Tomorrow or later"],
+              ].map(([title, detail]) => (
+                <div key={title} aria-hidden="true" className="min-h-24 w-full rounded-[1.35rem] border border-ink/10 bg-paper px-5 py-4 text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)]">
+                  <span className="block font-display text-2xl leading-tight">{title}</span>
+                  <span className="mt-1 block text-base text-muted">{detail}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
 
           {today && clock && ask.id === "day" ? (
             <ChoicePair
