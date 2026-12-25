@@ -283,6 +283,10 @@ button,
     animation: art-arrive 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  .hero-photo img {
+    animation: hero-drift 24s ease-in-out infinite alternate;
+  }
+
   .arrive-2 {
     animation-delay: 0.1s;
   }
@@ -293,6 +297,15 @@ button,
 
   .arrive-4 {
     animation-delay: 0.32s;
+  }
+}
+
+@keyframes hero-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
   }
 }
 

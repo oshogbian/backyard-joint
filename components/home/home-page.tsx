@@ -8,6 +8,7 @@ import { site } from "@/config/site"
 import { placePhotos, roomPhoto } from "@/lib/photos"
 import { listFeaturedDishes, listRooms } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
+import { OpenNow } from "@/components/ui/open-now"
 
 const needs = [
   "Somewhere private to wash and rest.",
@@ -22,50 +23,73 @@ export function HomePage() {
 
   return (
     <>
-      <section className="bg-cream/70">
-        <Container className="grid items-start gap-5 py-4 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-8 lg:py-12">
-          <div className="arrive lg:col-span-5 lg:row-start-1">
-            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">
+      <section className="relative isolate overflow-hidden bg-forest text-cream" aria-labelledby="hero-title">
+        <div className="absolute inset-x-0 top-0 -z-10 h-[56svh] min-h-[24rem] lg:inset-y-0 lg:h-auto">
+          <Photo src={placePhotos.yard.src} alt="" sizes="100vw" priority className="hero-photo h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/55 to-forest/10 lg:bg-gradient-to-r lg:from-forest/95 lg:via-forest/70 lg:to-forest/20" />
+        </div>
+
+        <Container className="grid gap-6 pb-8 lg:min-h-[36rem] lg:grid-cols-12 lg:items-center lg:gap-x-12 lg:py-14">
+          <div className="flex min-h-[calc(56svh-3rem)] flex-col justify-end pt-8 lg:col-span-6 lg:min-h-0 lg:pt-0">
+            <p className="arrive flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
               <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
-              Backyard Joint
+              Bar &amp; Lodge
             </p>
-            <h1 className="mt-2 font-display text-[1.9rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-5xl lg:text-[3.6rem]">
+            <h1 id="hero-title" className="arrive arrive-2 mt-3 font-display text-[2.2rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-[4.1rem]">
               You need a clean room for a few hours.
             </h1>
-            <p className="mt-3 text-base text-ink sm:text-lg">A private room, a shower, and a locked door. Stay 3, 6, or 24 hours.</p>
+            <p className="arrive arrive-3 mt-3 max-w-md text-base text-cream/90 sm:text-lg">A private room, a shower, and a locked door. Pepper soup through a separate door.</p>
+            <ul className="arrive arrive-3 mt-4 flex flex-wrap gap-1.5 text-[0.8rem] font-semibold sm:gap-2 sm:text-sm" aria-label="Stay lengths">
+              {[3, 6, 24].map((length) => (
+                <li key={length} className="rounded-full border border-cream/35 bg-forest/40 px-3 py-1 backdrop-blur-sm sm:px-3.5 sm:py-1.5">
+                  {length} hours
+                </li>
+              ))}
+              <li className="rounded-full bg-gold px-3 py-1 text-ink sm:px-3.5 sm:py-1.5">From {formatNaira(from)}</li>
+            </ul>
+            <div className="arrive arrive-4 mt-6 hidden gap-3 sm:flex">
+              <Button href="/rooms" variant="paper">
+                See the rooms
+              </Button>
+              <Button href="/menu" variant="ghost" tone="dark">
+                Pepper soup menu
+              </Button>
+            </div>
+            <OpenNow tone="dark" className="arrive arrive-4 mt-4 text-sm sm:mt-5" />
           </div>
 
-          <div className="lg:sticky lg:top-28 lg:col-span-7 lg:col-start-6 lg:row-span-3 lg:row-start-1">
-            <h2 id="book-title" className="font-display text-2xl font-medium tracking-tight">
+          <div className="relative text-ink lg:col-span-6">
+            <h2 id="book-title" className="sr-only">
               Book a room
             </h2>
-            <div className="mt-3">
-              <BookingForm rooms={rooms} />
-            </div>
+            <BookingForm rooms={rooms} />
+            <p className="mt-2 text-xs text-cream/70">Background: sample photograph. Not a picture of this place.</p>
           </div>
+        </Container>
+      </section>
 
-          <figure className="lg:col-span-5 lg:row-start-3">
-            <Photo src={placePhotos.yard.src} alt={placePhotos.yard.alt} sizes="(min-width: 1024px) 40vw, 100vw" priority className="aspect-[16/10] rounded-[1.5rem]" />
-            <figcaption className="mt-2 text-sm text-muted">Sample photograph. Not a picture of this place.</figcaption>
-          </figure>
-
-          <div className="lg:col-span-5 lg:row-start-2">
-            <h2 id="problem-title" className="font-display text-2xl font-medium tracking-tight">
+      <section className="bg-cream/70 py-10" aria-labelledby="problem-title">
+        <Container className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-7">
+            <h2 id="problem-title" className="font-display text-3xl font-medium tracking-tight">
               What you need
             </h2>
-            <ul className="mt-3 space-y-3 text-base">
-              {needs.map((need) => (
-                <li key={need} className="flex gap-3">
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {needs.map((need, index) => (
+                <li key={need} className="flex gap-3 rounded-[1.2rem] bg-paper/80 p-4 sm:flex-col">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest font-display text-sm text-cream" aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <span>{need}</span>
                 </li>
               ))}
             </ul>
-
-            <h2 id="guide-title" className="mt-7 font-display text-2xl font-medium tracking-tight">
+          </div>
+          <div className="lg:col-span-5 lg:self-end">
+            <h2 id="guide-title" className="font-display text-3xl font-medium tracking-tight">
               How Backyard Joint helps
             </h2>
-            <p className="mt-3 text-base">Sample prices start at {formatNaira(from)} for 3 hours. We confirm on WhatsApp before you pay.</p>
+            <p className="mt-4 text-base">Sample prices start at {formatNaira(from)} for 3 hours. We confirm on WhatsApp before you pay.</p>
           </div>
         </Container>
       </section>
