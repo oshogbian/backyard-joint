@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { fieldClass, Field } from "@/components/ui/field"
 import { bookingQuote, durationHours, validateBooking, type BookingDraft, type FieldErrors } from "@/lib/forms"
 import { formatClock12, formatNaira, formatStayDate, lagosNow, parseISODate, todayISO } from "@/lib/format"
-import { buildBookingMessage } from "@/lib/messages"
+import { buildBookingMessage, enquiryMessage } from "@/lib/messages"
 import { isValidNgPhone } from "@/lib/validation"
 import { CopyMessage } from "@/components/ui/copy-message"
 import { whatsappHref, whatsappReady } from "@/lib/whatsapp"
@@ -17,10 +17,8 @@ import type { DurationHours, MenuItem, Room } from "@/lib/types"
 type Ask =
   | { id: "day" }
   | { id: "tomorrow" }
-  | { id: "window" }
   | { id: "dates"; dates: string[] }
-  | { id: "calendar" }
-  | { id: "time"; times: string[] }
+  | { id: "time"; times: string[]; soonest?: boolean }
   | { id: "length" }
   | { id: "longer" }
   | { id: "adults" }
@@ -33,6 +31,18 @@ type Ask =
   | { id: "details" }
 
 type Frame = { ask: Ask; draft: BookingDraft }
+
+const sections = ["Day", "Time", "Hours", "Room", "Food", "Details"] as const
+type Section = (typeof sections)[number]
+
+function sectionOf(ask: Ask): Section {
+  if (ask.id === "day" || ask.id === "tomorrow" || ask.id === "dates") return "Day"
+  if (ask.id === "time") return "Time"
+  if (ask.id === "length" || ask.id === "longer") return "Hours"
+  if (ask.id === "adults" || ask.id === "room-one" || ask.id === "doubles") return "Room"
+  if (ask.id === "details") return "Details"
+  return "Food"
+}
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const sendClass =
@@ -51,6 +61,26 @@ function dayButtonLabel(iso: string, today: string): string {
   const date = parseISODate(iso)
   if (!date) return iso
   return `${weekdays[date.getDay()].slice(0, 3)} ${date.getDate()}`
+}
+
+function dayChip(iso: string, today: string): string {
+  if (iso === today) return "Today"
+  if (iso === addDays(today, 1)) return "Tomorrow"
+  const date = parseISODate(iso)
+  if (!date) return iso
+  return `${weekdays[date.getDay()].slice(0, 3)} ${formatStayDate(iso).split(" ").slice(0, 2).join(" ")}`
+}
+
+function partOfDay(time: string): string {
+  const hour = Number(time.slice(0, 2))
+  if (hour < 12) return "Morning"
+  if (hour < 17) return "Afternoon"
+  return "Evening"
+}
+
+function partsOfDay(times: string[]): string {
+  const parts = [...new Set(times.map(partOfDay))]
+  return parts.length === 1 ? parts[0] : `${parts[0]} to ${parts.at(-1)?.toLowerCase()}`
 }
 
 function startsFor(iso: string, now: Date | null): string[] {
@@ -75,8 +105,11 @@ function split<T>(items: T[]): [T[], T[]] {
 }
 
 function rangeTitle(dates: string[], today: string): string {
-  if (dates.length === 1) return dayButtonLabel(dates[0], today)
-  return `${dayButtonLabel(dates[0], today)} to ${dayButtonLabel(dates[dates.length - 1], today)}`
+  if (dates.length === 1) {
+    const date = parseISODate(dates[0])
+    return date && dates[0] !== today && dates[0] !== addDays(today, 1) ? weekdays[date.getDay()] : dayButtonLabel(dates[0], today)
+  }
+  return `${dayChip(dates[0], today)} to ${dayChip(dates[dates.length - 1], today)}`
 }
 
 function timeTitle(times: string[]): string {
@@ -86,10 +119,8 @@ function timeTitle(times: string[]): string {
 
 function askTitle(ask: Ask): string {
   if (ask.id === "day") return "Which day do you want the room?"
-  if (ask.id === "tomorrow") return "Is the room for tomorrow?"
-  if (ask.id === "window") return "Is the day in the next two weeks?"
-  if (ask.id === "dates") return "Which days?"
-  if (ask.id === "calendar") return "Which later day?"
+  if (ask.id === "tomorrow") return "Is it tomorrow?"
+  if (ask.id === "dates") return "Which day?"
   if (ask.id === "time") return "When will you arrive?"
   if (ask.id === "length" || ask.id === "longer") return "How long do you want the room?"
   if (ask.id === "adults") return "How many adults?"
@@ -101,7 +132,7 @@ function askTitle(ask: Ask): string {
 }
 
 function laterDates(today: string): string[] {
-  return Array.from({ length: 12 }, (_, index) => addDays(today, index + 2))
+  return Array.from({ length: 8 }, (_, index) => addDays(today, index + 2))
 }
 
 export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; defaultSlug?: string }) {
@@ -130,7 +161,6 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   const [today, setToday] = useState("")
   const [clock, setClock] = useState<Date | null>(null)
   const [showNote, setShowNote] = useState(false)
-  const [calendarDay, setCalendarDay] = useState("")
   const sendRef = useRef<HTMLAnchorElement>(null)
   const previousAsk = useRef(1)
   const { count: orderCount } = useCart()
@@ -214,7 +244,15 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   }
 
   function afterDate(iso: string): Ask {
-    return { id: "time", times: startsFor(iso, clock) }
+    return { id: "time", times: startsFor(iso, clock), soonest: iso === today }
+  }
+
+  function jumpTo(section: Section) {
+    const index = stack.findIndex((item) => sectionOf(item.ask) === section)
+    if (index < 0 || index === stack.length - 1) return
+    setStack((current) => current.slice(0, index + 1))
+    setClockErrors({})
+    setSubmitted(false)
   }
 
   function afterLength(next: BookingDraft): Ask {
@@ -249,6 +287,14 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     }
     advance({ id: "time", times }, {})
   }
+
+  const answers: { section: Section; label: string }[] = []
+  if (draft.date && today) answers.push({ section: "Day", label: dayChip(draft.date, today) })
+  if (draft.start) answers.push({ section: "Time", label: formatClock12(draft.start) })
+  if (draft.duration) answers.push({ section: "Hours", label: `${draft.duration} hours` })
+  if (room && sectionOf(ask) !== "Room") answers.push({ section: "Room", label: `${room.name}${draft.guests ? `, ${draft.guests} ${draft.guests === "1" ? "adult" : "adults"}` : ""}` })
+  if (ask.id === "details") answers.push({ section: "Food", label: quote?.soupQty ? `${quote.soupQty}× ${quote.soupName}` : "No food" })
+  const step = sections.indexOf(sectionOf(ask)) + 1
 
   function pickDuration(value: DurationHours) {
     const next = { ...draft, duration: String(value) }
@@ -380,7 +426,22 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   return (
     <>
       <form id="book" onSubmit={onSubmit} noValidate className="panel rounded-[1.6rem] p-4 sm:p-6">
-        <p className="text-sm font-semibold text-gold-ink">Tap one of the two choices</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-gold-ink">
+            Step {step} of {sections.length}
+            <span className="font-normal text-muted"> · {onDetails ? "Almost done" : "Tap one of the two"}</span>
+          </p>
+          {stack.length > 1 ? (
+            <button type="button" onClick={goBack} className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-forest md:hidden">
+              <span aria-hidden="true">←</span> Back
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-2 grid grid-cols-6 gap-1" aria-hidden="true">
+          {sections.map((name, index) => (
+            <span key={name} className={`h-1.5 rounded-full motion-safe:transition-colors ${index < step ? "bg-forest" : "bg-ink/10"}`} />
+          ))}
+        </div>
         <h2 id="book-question" tabIndex={-1} className="mt-1 font-display text-[1.7rem] font-medium leading-tight outline-none md:text-3xl">
           {askTitle(ask)}
         </h2>
@@ -402,15 +463,26 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
               <p className="text-sm font-semibold text-gold-ink">Sample total</p>
               <p className="font-display text-2xl leading-none">{priceLine}</p>
             </div>
-            {stack.length > 1 ? (
-              <button type="button" className="min-h-12 px-1 text-base font-semibold" onClick={goBack}>
-                Back
-              </button>
-            ) : null}
           </div>
         ) : null}
 
-        {chosenLine ? <p className="mt-3 text-sm text-ink">{chosenLine}</p> : null}
+        {answers.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Your answers so far">
+            {answers.map((answer) => (
+              <li key={answer.section}>
+                <button
+                  type="button"
+                  onClick={() => jumpTo(answer.section)}
+                  aria-label={`Change ${answer.section.toLowerCase()}: ${answer.label}`}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-cream/60 px-3 text-sm font-medium text-ink"
+                >
+                  {answer.label}
+                  <span aria-hidden="true" className="text-xs text-muted">✎</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {preset && !chosenLine.includes(preset.name) ? <p className="mt-1 text-sm text-muted">This booking is for {preset.name}.</p> : null}
 
         <div className="choice-arrive mt-4" id="book-choices" key={`${ask.id}-${stack.length}`}>
@@ -430,59 +502,52 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
           ) : null}
 
           {today && clock && ask.id === "day" ? (
-            <ChoicePair
-              left={{ title: "Today", detail: formatStayDate(today), onClick: () => pickDate(today) }}
-              right={{ title: "Another day", detail: "Tomorrow or later", onClick: () => advance({ id: "tomorrow" }, {}) }}
-            />
+            startsFor(today, clock).length > 0 ? (
+              <ChoicePair
+                left={{ title: "Today", detail: formatStayDate(today), onClick: () => pickDate(today) }}
+                right={{ title: "Another day", detail: "Tomorrow or later", onClick: () => advance({ id: "tomorrow" }, {}) }}
+              />
+            ) : (
+              <>
+                <p className="mb-3 text-base text-ink">Today is fully past opening hours.</p>
+                <ChoicePair
+                  left={{ title: "Tomorrow", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
+                  right={{ title: "A later day", detail: "In the next week", onClick: () => pickDates(laterDates(today)) }}
+                />
+              </>
+            )
           ) : null}
 
           {today && ask.id === "tomorrow" ? (
             <ChoicePair
               left={{ title: "Tomorrow", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
-              right={{ title: "A later day", detail: "After tomorrow", onClick: () => advance({ id: "window" }, {}) }}
-            />
-          ) : null}
-
-          {today && ask.id === "window" ? (
-            <ChoicePair
-              left={{
-                title: "In the next two weeks",
-                detail: `${formatStayDate(laterDates(today)[0])} to ${formatStayDate(laterDates(today).at(-1) ?? "")}`,
+              right={{
+                title: "A later day",
+                detail: `${dayChip(laterDates(today)[0], today)} to ${dayChip(laterDates(today).at(-1) ?? "", today)}`,
                 onClick: () => pickDates(laterDates(today)),
               }}
-              right={{ title: "A later date", detail: "Pick it on a calendar", onClick: () => advance({ id: "calendar" }, {}) }}
             />
           ) : null}
 
-          {today && ask.id === "dates" ? <DateChoices dates={ask.dates} today={today} onPick={pickDates} /> : null}
-
-          {ask.id === "calendar" ? (
-            <div className="grid gap-3">
-              <Field label="Choose the day" error={visible.date}>
-                <input
-                  id="book-date"
-                  className={fieldClass}
-                  type="date"
-                  value={calendarDay}
-                  min={today || undefined}
-                  onChange={(event) => setCalendarDay(event.target.value)}
-                />
-              </Field>
-              <ChoicePair
-                left={{
-                  title: "Use this day",
-                  detail: calendarDay ? formatStayDate(calendarDay) : "Pick the day first",
-                  onClick: () => {
-                    if (!calendarDay || (today && calendarDay < today)) {
-                      setClockErrors({ date: "Tap the day you want the room." })
-                      return
-                    }
-                    pickDate(calendarDay)
-                  },
-                }}
-                right={{ title: "A nearer day", detail: "Go back to the day choices", onClick: goBack }}
-              />
-            </div>
+          {today && ask.id === "dates" ? (
+            <>
+              <DateChoices dates={ask.dates} today={today} onPick={pickDates} />
+              {ask.dates.length === laterDates(today).length ? (
+                <p className="mt-3 text-sm text-muted">
+                  Further ahead?{" "}
+                  {whatsappReady() ? (
+                    <a href={whatsappHref(enquiryMessage("a room more than a week ahead"))} target="_blank" rel="noopener noreferrer" className="font-semibold text-forest underline">
+                      Ask us on WhatsApp
+                    </a>
+                  ) : (
+                    <a href="/location" className="font-semibold text-forest underline">
+                      Ask us
+                    </a>
+                  )}
+                  .
+                </p>
+              ) : null}
+            </>
           ) : null}
 
           {ask.id === "time" ? (
@@ -502,7 +567,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                 right={{ title: "Another day", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
               />
             ) : (
-              <TimeChoices times={ask.times} onPick={pickTimes} />
+              <TimeChoices times={ask.times} soonest={ask.soonest} onPick={pickTimes} />
             )
           ) : null}
 
@@ -772,24 +837,34 @@ function DateChoices({ dates, today, onPick }: { dates: string[]; today: string;
     <ChoicePair
       left={{
         title: rangeTitle(left, today),
-        detail: left.length === 1 ? formatStayDate(left[0]) : `${formatStayDate(left[0])} to ${formatStayDate(left[left.length - 1])}`,
+        detail: left.length === 1 ? formatStayDate(left[0]) : `${left.length} days. Pick the day next.`,
         onClick: () => onPick(left),
       }}
       right={{
         title: rangeTitle(right, today),
-        detail: right.length === 1 ? formatStayDate(right[0]) : `${formatStayDate(right[0])} to ${formatStayDate(right[right.length - 1])}`,
+        detail: right.length === 1 ? formatStayDate(right[0]) : `${right.length} days. Pick the day next.`,
         onClick: () => onPick(right),
       }}
     />
   )
 }
 
-function TimeChoices({ times, onPick }: { times: string[]; onPick: (times: string[]) => void }) {
+function TimeChoices({ times, soonest, onPick }: { times: string[]; soonest?: boolean; onPick: (times: string[]) => void }) {
+  if (soonest) {
+    const [first, ...rest] = times
+    return (
+      <ChoicePair
+        left={{ title: "As soon as I can", detail: `Arrive at ${formatClock12(first)}`, onClick: () => onPick([first]) }}
+        right={{ title: "Later today", detail: timeTitle(rest), onClick: () => onPick(rest) }}
+      />
+    )
+  }
   const [left, right] = times.length === 2 ? [[times[0]], [times[1]]] : split(times)
+  const detail = (group: string[]) => (group.length === 1 ? "Arrive at this time" : `${partsOfDay(group)}. Pick the time next.`)
   return (
     <ChoicePair
-      left={{ title: timeTitle(left), detail: left.length === 1 ? "Arrive at this time" : `${left.length} start times`, onClick: () => onPick(left) }}
-      right={{ title: timeTitle(right), detail: right.length === 1 ? "Arrive at this time" : `${right.length} start times`, onClick: () => onPick(right) }}
+      left={{ title: timeTitle(left), detail: detail(left), onClick: () => onPick(left) }}
+      right={{ title: timeTitle(right), detail: detail(right), onClick: () => onPick(right) }}
     />
   )
 }
@@ -822,11 +897,18 @@ function ChoicePair({
 }
 
 function ChoiceButton({ title, detail, onClick, pressed }: { title: string; detail: string; onClick: () => void; pressed?: boolean }) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArmed(true), 320)
+    return () => window.clearTimeout(timer)
+  }, [])
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      onClick={onClick}
+      onClick={() => {
+        if (armed) onClick()
+      }}
       className={`min-h-24 w-full rounded-[1.35rem] border px-5 py-4 text-left motion-safe:transition ${pressed ? "border-forest bg-forest text-paper" : "border-ink/10 bg-paper text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)] hover:border-gold"}`}
     >
       <span className="block font-display text-2xl leading-tight">{title}</span>
