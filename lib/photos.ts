@@ -14,6 +14,10 @@ export const placePhotos = {
     src: "/images/photos/doors.webp",
     alt: `Two separate doors. ${sample}`,
   },
+  soup: {
+    src: "/images/photos/catfish-pepper-soup.webp",
+    alt: `A bowl of catfish pepper soup. ${sample}`,
+  },
   bowl: {
     src: "/images/photos/goat-pepper-soup.webp",
     alt: `A bowl of goat pepper soup. ${sample}`,

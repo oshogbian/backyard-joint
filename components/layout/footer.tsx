@@ -49,7 +49,7 @@ export function Footer() {
               Two doors, one yard
             </p>
             <p className="mt-3 max-w-xl font-display text-[2rem] font-medium leading-[1.02] tracking-tight text-balance sm:text-5xl">
-              A clean room or a hot bowl. Both are a tap away.
+              Rest well. Eat well. Both are a tap away.
             </p>
           </div>
           <div className="grid gap-3 sm:flex sm:shrink-0">

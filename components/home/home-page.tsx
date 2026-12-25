@@ -5,10 +5,11 @@ import { Container } from "@/components/ui/section"
 import { Button } from "@/components/ui/button"
 import { Photo } from "@/components/ui/photo"
 import { site } from "@/config/site"
-import { placePhotos, roomPhoto } from "@/lib/photos"
-import { listFeaturedDishes, listRooms } from "@/lib/data"
+import { placePhotos, roomPhoto, roomPhotos } from "@/lib/photos"
+import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
+import { StringLights } from "@/components/art/string-lights"
 
 const needs = [
   "Somewhere private to wash and rest.",
@@ -20,55 +21,84 @@ export function HomePage() {
   const rooms = listRooms()
   const dishes = listFeaturedDishes()
   const from = Math.min(...rooms.map((room) => room.rates[3]))
+  const soupFrom = Math.min(...listSoups().map((item) => item.price))
 
   return (
     <>
       <section className="relative isolate overflow-hidden bg-forest text-cream" aria-labelledby="hero-title">
-        <div className="absolute inset-x-0 top-0 -z-10 h-[56svh] min-h-[24rem] lg:inset-y-0 lg:h-auto">
-          <Photo src={placePhotos.yard.src} alt="" sizes="100vw" priority className="hero-photo h-full w-full" />
-          <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/55 to-forest/10 lg:bg-gradient-to-r lg:from-forest/95 lg:via-forest/70 lg:to-forest/20" />
-        </div>
-
-        <Container className="grid gap-6 pb-8 lg:min-h-[36rem] lg:grid-cols-12 lg:items-center lg:gap-x-12 lg:py-14">
-          <div className="flex min-h-[calc(56svh-3rem)] flex-col justify-end pt-8 lg:col-span-6 lg:min-h-0 lg:pt-0">
+        <StringLights className="text-cream" />
+        <Container className="grid gap-8 pb-12 pt-2 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pb-16 lg:pt-4">
+          <div className="order-2 lg:order-1 lg:col-span-5">
             <p className="arrive flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
               <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
               Bar &amp; Lodge
             </p>
-            <h1 id="hero-title" className="arrive arrive-2 mt-3 font-display text-[2.2rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-[4.1rem]">
-              You need a clean room for a few hours.
+            <h1 id="hero-title" className="arrive arrive-2 mt-3 font-display text-[2.6rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-[4.4rem]">
+              A clean room or a hot bowl.
             </h1>
-            <p className="arrive arrive-3 mt-3 max-w-md text-base text-cream/90 sm:text-lg">A private room, a shower, and a locked door. Pepper soup through a separate door.</p>
-            <ul className="arrive arrive-3 mt-4 flex flex-wrap gap-1.5 text-[0.8rem] font-semibold sm:gap-2 sm:text-sm" aria-label="Stay lengths">
-              {[3, 6, 24].map((length) => (
-                <li key={length} className="rounded-full border border-cream/35 bg-forest/40 px-3 py-1 backdrop-blur-sm sm:px-3.5 sm:py-1.5">
-                  {length} hours
-                </li>
-              ))}
-              <li className="rounded-full bg-gold px-3 py-1 text-ink sm:px-3.5 sm:py-1.5">From {formatNaira(from)}</li>
-            </ul>
-            <div className="arrive arrive-4 mt-6 hidden gap-3 sm:flex">
-              <Button href="/rooms" variant="paper">
-                See the rooms
+            <p className="arrive arrive-3 mt-4 max-w-md text-base text-cream/90 sm:text-lg">
+              Private rooms for 3, 6, or 24 hours. Pepper soup through a separate door. Come for one, or both.
+            </p>
+            <div className="arrive arrive-4 mt-6 grid grid-cols-2 gap-3 sm:flex">
+              <Button href="#book" variant="paper" className="px-3 sm:px-5">
+                Book a room
               </Button>
-              <Button href="/menu" variant="ghost" tone="dark">
-                Pepper soup menu
+              <Button href="/menu" variant="ghost" tone="dark" className="px-3 sm:px-5">
+                <span className="sm:hidden">Soup menu</span>
+                <span className="hidden sm:inline">Pepper soup menu</span>
               </Button>
             </div>
-            <OpenNow tone="dark" className="arrive arrive-4 mt-4 text-sm sm:mt-5" />
+            <OpenNow tone="dark" className="arrive arrive-4 mt-5 text-sm" />
           </div>
 
-          <div className="relative text-ink lg:col-span-6">
-            <h2 id="book-title" className="sr-only">
-              Book a room
+          <figure className="arrive relative order-1 pb-14 lg:order-2 lg:col-span-7 lg:pb-20">
+            <div className="relative mr-10 sm:mr-24 lg:mr-28">
+              <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
+              <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+                Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
+              </p>
+            </div>
+            <div className="absolute bottom-0 right-0 w-[52%] max-w-[22rem] sm:w-[44%]">
+              <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
+                <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
+                <path d="M60 58 C50 44 70 36 60 22 C52 12 64 6 60 0" />
+                <path d="M90 58 C80 44 100 36 90 22 C82 12 94 6 90 0" />
+              </svg>
+              <div className="relative aspect-square overflow-hidden rounded-full border-[6px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.4)] outline outline-2 outline-offset-4 outline-gold/70">
+                <Photo src={placePhotos.soup.src} alt={placePhotos.soup.alt} sizes="(min-width: 1024px) 22rem, 52vw" priority className="h-full w-full" />
+              </div>
+              <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+                Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
+              </p>
+              <span className="absolute -left-5 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-paper font-display text-xl italic text-ink shadow-lg sm:-left-7 sm:h-14 sm:w-14 sm:text-2xl" aria-hidden="true">
+                or
+              </span>
+            </div>
+            <figcaption className="sr-only">Sample photographs of a room and a bowl of pepper soup. Not pictures of this place.</figcaption>
+          </figure>
+        </Container>
+        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place or its food.</p>
+      </section>
+
+      <section className="bg-cream/70 py-10 lg:py-14" aria-labelledby="book-title">
+        <Container className="grid gap-6 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">
+              <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
+              Rooms door
+            </p>
+            <h2 id="book-title" className="mt-3 font-display text-3xl font-medium tracking-tight sm:text-4xl">
+              Book a room in a few taps.
             </h2>
+            <p className="mt-3 max-w-md text-base text-muted">Each question has two big choices. We confirm on WhatsApp before you pay. Nothing is paid on this page.</p>
+          </div>
+          <div className="lg:col-span-7">
             <BookingForm rooms={rooms} />
-            <p className="mt-2 text-xs text-cream/70">Background: sample photograph. Not a picture of this place.</p>
           </div>
         </Container>
       </section>
 
-      <section className="bg-cream/70 py-10" aria-labelledby="problem-title">
+      <section className="bg-paper py-10" aria-labelledby="problem-title">
         <Container className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <h2 id="problem-title" className="font-display text-3xl font-medium tracking-tight">
