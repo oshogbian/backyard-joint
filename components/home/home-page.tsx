@@ -10,6 +10,7 @@ import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
 import { StringLights } from "@/components/art/string-lights"
+import { DragArea, Draggable } from "@/components/home/hero-drag"
 
 const needs = [
   "Somewhere private to wash and rest.",
@@ -53,14 +54,14 @@ export function HomePage() {
             <OpenNow tone="dark" className="arrive arrive-4 mt-5 text-sm" />
           </div>
 
-          <figure className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
+          <DragArea className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
             <div className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
               <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
               </p>
             </div>
-            <div className="absolute bottom-0 left-1 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%]">
+            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
               <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
                 <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
                 <svg viewBox="0 0 40 80" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full text-cream/80" aria-hidden="true" focusable="false">
@@ -77,9 +78,9 @@ export function HomePage() {
               <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
                 Cold beer <span className="font-normal text-muted">18+</span>
               </p>
-            </div>
+            </Draggable>
 
-            <div className="absolute bottom-0 right-0 w-[48%] max-w-[21rem] sm:w-[40%]">
+            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none">
               <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
                 <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
                 <path d="M60 58 C50 44 70 36 60 22 C52 12 64 6 60 0" />
@@ -91,11 +92,11 @@ export function HomePage() {
               <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
               </p>
-            </div>
+            </Draggable>
             <figcaption className="sr-only">Sample photographs of a room, a bowl of pepper soup, and a bottle of beer. Not pictures of this place.</figcaption>
-          </figure>
+          </DragArea>
         </Container>
-        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place, its food, or its drinks.</p>
+        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place, its food, or its drinks. Drag the soup and the beer to move them.</p>
       </section>
 
       <section className="bg-cream/70 py-10 lg:py-14" aria-labelledby="book-title">
