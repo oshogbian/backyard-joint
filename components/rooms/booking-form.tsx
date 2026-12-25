@@ -1,6 +1,8 @@
 "use client"
 
+import Image from "next/image"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { createPortal } from "react-dom"
 import { useCart } from "@/components/cart/cart"
 import { site } from "@/config/site"
 import { listSoups } from "@/lib/data"
@@ -11,6 +13,8 @@ import { formatClock12, formatNaira, formatStayDate, lagosNow, parseISODate, tod
 import { buildBookingMessage, enquiryMessage } from "@/lib/messages"
 import { isValidNgPhone } from "@/lib/validation"
 import { CopyMessage } from "@/components/ui/copy-message"
+import { ChoiceIcon, type ChoiceIconName } from "@/components/ui/choice-icon"
+import { menuPhoto, roomPhoto } from "@/lib/photos"
 import { whatsappHref, whatsappReady } from "@/lib/whatsapp"
 import type { DurationHours, MenuItem, Room } from "@/lib/types"
 
@@ -162,6 +166,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   const [clock, setClock] = useState<Date | null>(null)
   const [showNote, setShowNote] = useState(false)
   const sendRef = useRef<HTMLAnchorElement>(null)
+  const [receiptNode, setReceiptNode] = useState<HTMLElement | null>(null)
   const previousAsk = useRef(1)
   const { count: orderCount } = useCart()
 
@@ -186,6 +191,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
       const now = lagosNow()
       setToday(todayISO(now))
       setClock(now)
+      setReceiptNode(document.getElementById("book-receipt"))
     })
     return () => cancelAnimationFrame(frameId)
   }, [])
@@ -249,10 +255,12 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
 
   function jumpTo(section: Section) {
     const index = stack.findIndex((item) => sectionOf(item.ask) === section)
-    if (index < 0 || index === stack.length - 1) return
+    if (index < 0 || (index === stack.length - 1 && !readyUrl)) return
     setStack((current) => current.slice(0, index + 1))
     setClockErrors({})
     setSubmitted(false)
+    setReadyUrl("")
+    setReadyMessage("")
   }
 
   function afterLength(next: BookingDraft): Ask {
@@ -348,9 +356,29 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     .filter(Boolean)
     .join(" · ")
 
+  const receipt = receiptNode
+    ? createPortal(
+        <Receipt
+          rows={[
+            { section: "Day", label: "Day", value: draft.date && today ? `${dayChip(draft.date, today)}${draft.date === today || draft.date === addDays(today, 1) ? `, ${formatStayDate(draft.date)}` : ""}` : "" },
+            { section: "Time", label: "Arrive", value: draft.start ? `${formatClock12(draft.start)}${quote?.endLabel ? `, leave ${quote.endLabel.split(", ").at(-1)}` : ""}` : "" },
+            { section: "Hours", label: "Hours", value: draft.duration ? `${draft.duration} hours` : "" },
+            { section: "Room", label: "Room", value: room ? `${room.name}${draft.guests ? `, ${draft.guests} ${draft.guests === "1" ? "adult" : "adults"}` : ""}` : "" },
+            { section: "Food", label: "Pepper soup", value: draft.soupId && quote?.soupQty ? `${quote.soupQty}× ${quote.soupName}` : ask.id === "details" ? "None" : "" },
+          ]}
+          photo={room ? roomPhoto(room.slug).src : undefined}
+          total={priceLine}
+          onChange={jumpTo}
+        />,
+        receiptNode,
+      )
+    : null
+
   if (readyUrl && quote && room) {
     return (
-      <div id="book" className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0">
+      <>
+        {receipt}
+        <div id="book" className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">Ready to send</p>
         <h2 className="mt-2 font-display text-2xl font-medium leading-tight md:text-3xl">
           {whatsappReady() ? "Tap Open WhatsApp and send this message." : "Copy this booking message."}
@@ -416,6 +444,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
           </div>
         )}
       </div>
+      </>
     )
   }
 
@@ -445,29 +474,21 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         <h2 id="book-question" tabIndex={-1} className="mt-1 font-display text-[1.7rem] font-medium leading-tight outline-none md:text-3xl">
           {askTitle(ask)}
         </h2>
-        <div className="mt-4 hidden items-end justify-between gap-3 md:flex">
-          <div>
-            <p className="text-sm font-semibold text-gold-ink">Sample total</p>
-            <p data-testid="booking-total" className="font-display text-3xl leading-none">
-              {priceLine}
-            </p>
-          </div>
-          <p className="max-w-[14rem] text-right text-sm text-muted">
-            {quote?.endLabel && draft.date && draft.start ? `You leave at ${quote.endLabel.split(", ").at(-1)}` : "Updates as you choose."}
+        <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-cream/70 px-4 py-2.5">
+          <p className="text-sm text-muted">
+            <span className="font-semibold text-gold-ink">Sample total</span>
+            <span className="hidden sm:inline">
+              {" · "}
+              {quote?.endLabel && draft.date && draft.start ? `You leave at ${quote.endLabel.split(", ").at(-1)}` : "Updates as you choose"}
+            </span>
+          </p>
+          <p data-testid="booking-total" className="font-display text-2xl leading-none md:text-3xl">
+            {priceLine}
           </p>
         </div>
 
-        {draft.date || stack.length > 1 ? (
-          <div className="mt-3 flex items-end justify-between gap-3 md:hidden">
-            <div>
-              <p className="text-sm font-semibold text-gold-ink">Sample total</p>
-              <p className="font-display text-2xl leading-none">{priceLine}</p>
-            </div>
-          </div>
-        ) : null}
-
         {answers.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Your answers so far">
+          <ul className={`mt-3 flex flex-wrap gap-1.5 ${receiptNode ? "lg:hidden" : ""}`} aria-label="Your answers so far">
             {answers.map((answer) => (
               <li key={answer.section}>
                 <button
@@ -493,9 +514,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                 ["Today", "\u00a0"],
                 ["Another day", "Tomorrow or later"],
               ].map(([title, detail]) => (
-                <div key={title} aria-hidden="true" className="min-h-24 w-full rounded-[1.35rem] border border-ink/10 bg-paper px-5 py-4 text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)]">
-                  <span className="block font-display text-2xl leading-tight">{title}</span>
-                  <span className="mt-1 block text-base text-muted">{detail}</span>
+                <div key={title} aria-hidden="true" className="flex min-h-24 w-full items-center gap-4 rounded-[1.35rem] border border-ink/10 bg-paper px-4 py-3.5 text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)] sm:px-5">
+                  <span className="h-12 w-12 shrink-0 rounded-full bg-forest/[0.07]" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display text-[1.45rem] leading-tight sm:text-2xl">{title}</span>
+                    <span className="mt-1 block text-[0.95rem] leading-snug text-muted">{detail}</span>
+                  </span>
+                  <span className="h-8 w-8 shrink-0 rounded-full bg-ink/[0.05]" />
                 </div>
               ))}
             </div>
@@ -504,15 +529,15 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
           {today && clock && ask.id === "day" ? (
             startsFor(today, clock).length > 0 ? (
               <ChoicePair
-                left={{ title: "Today", detail: formatStayDate(today), onClick: () => pickDate(today) }}
-                right={{ title: "Another day", detail: "Tomorrow or later", onClick: () => advance({ id: "tomorrow" }, {}) }}
+                left={{ title: "Today", icon: "sun", detail: formatStayDate(today), onClick: () => pickDate(today) }}
+                right={{ title: "Another day", icon: "calendar", detail: "Tomorrow or later", onClick: () => advance({ id: "tomorrow" }, {}) }}
               />
             ) : (
               <>
                 <p className="mb-3 text-base text-ink">Today is fully past opening hours.</p>
                 <ChoicePair
-                  left={{ title: "Tomorrow", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
-                  right={{ title: "A later day", detail: "In the next week", onClick: () => pickDates(laterDates(today)) }}
+                  left={{ title: "Tomorrow", icon: "calendar", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
+                  right={{ title: "A later day", icon: "calendar", detail: "In the next week", onClick: () => pickDates(laterDates(today)) }}
                 />
               </>
             )
@@ -520,9 +545,10 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
 
           {today && ask.id === "tomorrow" ? (
             <ChoicePair
-              left={{ title: "Tomorrow", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
+              left={{ title: "Tomorrow", icon: "calendar", detail: formatStayDate(addDays(today, 1)), onClick: () => pickDate(addDays(today, 1)) }}
               right={{
                 title: "A later day",
+                icon: "calendar",
                 detail: `${dayChip(laterDates(today)[0], today)} to ${dayChip(laterDates(today).at(-1) ?? "", today)}`,
                 onClick: () => pickDates(laterDates(today)),
               }}
@@ -556,15 +582,15 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                 <p className="text-base text-ink">No start time is left today. Choose another day.</p>
                 <div className="mt-3">
                   <ChoicePair
-                    left={{ title: "Tomorrow", detail: today ? formatStayDate(addDays(today, 1)) : "", onClick: () => today && pickDate(addDays(today, 1)) }}
-                    right={{ title: "Another day", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
+                    left={{ title: "Tomorrow", icon: "calendar", detail: today ? formatStayDate(addDays(today, 1)) : "", onClick: () => today && pickDate(addDays(today, 1)) }}
+                    right={{ title: "Another day", icon: "calendar", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
                   />
                 </div>
               </div>
             ) : ask.times.length === 1 ? (
               <ChoicePair
-                left={{ title: formatClock12(ask.times[0]), detail: "Arrive at this time", onClick: () => pickTimes(ask.times) }}
-                right={{ title: "Another day", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
+                left={{ title: formatClock12(ask.times[0]), icon: "clock", detail: "Arrive at this time", onClick: () => pickTimes(ask.times) }}
+                right={{ title: "Another day", icon: "calendar", detail: "Go back and choose again", onClick: () => setStack([{ ask: { id: "day" }, draft: { ...draft, date: "", start: "" } }]) }}
               />
             ) : (
               <TimeChoices times={ask.times} soonest={ask.soonest} onPick={pickTimes} />
@@ -575,11 +601,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: "3 hours",
+                icon: "hourglass",
                 detail: `A short rest. ${room ? formatNaira(room.rates[3]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[3])))}`}`,
                 onClick: () => pickDuration(3),
               }}
               right={{
                 title: "Longer than 3 hours",
+                icon: "plus",
                 detail: "6 hours or 24 hours",
                 onClick: () => advance({ id: "longer" }, {}),
               }}
@@ -590,11 +618,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: "6 hours",
+                icon: "hourglass",
                 detail: `Half a day. ${room ? formatNaira(room.rates[6]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[6])))}`}`,
                 onClick: () => pickDuration(6),
               }}
               right={{
                 title: "24 hours",
+                icon: "moon",
                 detail: `A full day and night. ${room ? formatNaira(room.rates[24]) : `From ${formatNaira(Math.min(...rooms.map((item) => item.rates[24])))}`}`,
                 onClick: () => pickDuration(24),
               }}
@@ -605,6 +635,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: "1 adult",
+                icon: "person",
                 detail: room ? `This room is for up to ${room.capacity}.` : "A room for one, or a double.",
                 onClick: () => {
                   const next = { ...draft, guests: "1" }
@@ -613,6 +644,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
               }}
               right={{
                 title: "2 adults",
+                icon: "people",
                 detail: room?.capacity === 1 ? "This room is for 1 adult only." : "A double room.",
                 onClick: () => {
                   if (room?.capacity === 1) {
@@ -635,11 +667,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: rest.name,
+                image: roomPhoto(rest.slug).src,
                 detail: `For 1 adult. ${hours ? formatNaira(rest.rates[hours]) : ""}`,
                 onClick: () => advance({ id: "soup" }, { roomSlug: rest.slug, guests: "1" }),
               }}
               right={{
                 title: "A room for two",
+                image: roomPhoto(doubles[0].slug).src,
                 detail: `Private Double or Corner Room. From ${formatNaira(Math.min(...doubles.map((item) => (hours ? item.rates[hours] : item.rates[3]))))}`,
                 onClick: () => advance({ id: "doubles" }, { guests: "1" }),
               }}
@@ -650,11 +684,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: doubles[0].name,
+                image: roomPhoto(doubles[0].slug).src,
                 detail: `${doubles[0].summary} ${hours ? formatNaira(doubles[0].rates[hours]) : ""}`,
                 onClick: () => advance({ id: "soup" }, { roomSlug: doubles[0].slug }),
               }}
               right={{
                 title: doubles[1].name,
+                image: roomPhoto(doubles[1].slug).src,
                 detail: `${doubles[1].summary} ${hours ? formatNaira(doubles[1].rates[hours]) : ""}`,
                 onClick: () => advance({ id: "soup" }, { roomSlug: doubles[1].slug }),
               }}
@@ -663,8 +699,8 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
 
           {ask.id === "soup" ? (
             <ChoicePair
-              left={{ title: "No food", detail: "₦0. You can order later.", onClick: () => advance({ id: "details" }, { soupId: "", soupQty: "1" }) }}
-              right={{ title: "Yes, pepper soup", detail: `From ${formatNaira(soupPrice)} a bowl`, onClick: () => advance({ id: "soup-group" }, {}) }}
+              left={{ title: "No food", icon: "none", detail: "₦0. You can order later.", onClick: () => advance({ id: "details" }, { soupId: "", soupQty: "1" }) }}
+              right={{ title: "Yes, pepper soup", image: menuPhoto(soups[1].id)?.src, detail: `From ${formatNaira(soupPrice)} a bowl`, onClick: () => advance({ id: "soup-group" }, {}) }}
             />
           ) : null}
 
@@ -672,11 +708,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             <ChoicePair
               left={{
                 title: "Goat or catfish",
+                image: menuPhoto(soups[1].id)?.src,
                 detail: `${soups[0].name} or ${soups[1].name}`,
                 onClick: () => advance({ id: "soup-pick", ids: [soups[0].id, soups[1].id] }, {}),
               }}
               right={{
                 title: "Chicken or assorted",
+                image: menuPhoto(soups[2].id)?.src,
                 detail: `${soups[2].name} or ${soups[3].name}`,
                 onClick: () => advance({ id: "soup-pick", ids: [soups[2].id, soups[3].id] }, {}),
               }}
@@ -688,18 +726,20 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
           {ask.id === "bowls" ? (
             ask.count >= 5 ? (
               <ChoicePair
-                left={{ title: "5 bowls", detail: "Five bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "5" }) }}
-                right={{ title: "6 bowls", detail: "Six bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "6" }) }}
+                left={{ title: "5 bowls", icon: "bowl", detail: "Five bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "5" }) }}
+                right={{ title: "6 bowls", icon: "bowl", detail: "Six bowls of this soup", onClick: () => advance({ id: "details" }, { soupQty: "6" }) }}
               />
             ) : (
               <ChoicePair
                 left={{
                   title: `${ask.count} ${ask.count === 1 ? "bowl" : "bowls"}`,
+                  icon: "bowl",
                   detail: ask.count === 1 ? "One bowl" : `${ask.count} bowls`,
                   onClick: () => advance({ id: "details" }, { soupQty: String(ask.count) }),
                 }}
                 right={{
                   title: `More than ${ask.count}`,
+                  icon: "plus",
                   detail: "Choose a higher number next",
                   onClick: () => advance({ id: "bowls", count: ask.count + 1 }, {}),
                 }}
@@ -763,12 +803,14 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                   <ChoicePair
                     left={{
                       title: "Yes, I agree",
+                      icon: "check",
                       detail: draft.rules ? "You agreed." : "I am 18 or older. I accept the house rules.",
                       pressed: draft.rules,
                       onClick: () => update("rules", true),
                     }}
                     right={{
                       title: "Not yet",
+                      icon: "book",
                       detail: "Read the house rules first",
                       onClick: () => update("rules", false),
                     }}
@@ -807,6 +849,8 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         </div>
       </form>
 
+      {receipt}
+
       {onDetails ? (
         <div
           className="fixed inset-x-0 z-30 flex items-center gap-2 border-t border-ink/15 bg-paper px-3 py-2 md:hidden"
@@ -837,11 +881,13 @@ function DateChoices({ dates, today, onPick }: { dates: string[]; today: string;
     <ChoicePair
       left={{
         title: rangeTitle(left, today),
+        icon: "calendar",
         detail: left.length === 1 ? formatStayDate(left[0]) : `${left.length} days. Pick the day next.`,
         onClick: () => onPick(left),
       }}
       right={{
         title: rangeTitle(right, today),
+        icon: "calendar",
         detail: right.length === 1 ? formatStayDate(right[0]) : `${right.length} days. Pick the day next.`,
         onClick: () => onPick(right),
       }}
@@ -854,8 +900,8 @@ function TimeChoices({ times, soonest, onPick }: { times: string[]; soonest?: bo
     const [first, ...rest] = times
     return (
       <ChoicePair
-        left={{ title: "As soon as I can", detail: `Arrive at ${formatClock12(first)}`, onClick: () => onPick([first]) }}
-        right={{ title: "Later today", detail: timeTitle(rest), onClick: () => onPick(rest) }}
+        left={{ title: "As soon as I can", icon: "bolt", detail: `Arrive at ${formatClock12(first)}`, onClick: () => onPick([first]) }}
+        right={{ title: "Later today", icon: "clock", detail: timeTitle(rest), onClick: () => onPick(rest) }}
       />
     )
   }
@@ -863,8 +909,8 @@ function TimeChoices({ times, soonest, onPick }: { times: string[]; soonest?: bo
   const detail = (group: string[]) => (group.length === 1 ? "Arrive at this time" : `${partsOfDay(group)}. Pick the time next.`)
   return (
     <ChoicePair
-      left={{ title: timeTitle(left), detail: detail(left), onClick: () => onPick(left) }}
-      right={{ title: timeTitle(right), detail: detail(right), onClick: () => onPick(right) }}
+      left={{ title: timeTitle(left), icon: "clock", detail: detail(left), onClick: () => onPick(left) }}
+      right={{ title: timeTitle(right), icon: "clock", detail: detail(right), onClick: () => onPick(right) }}
     />
   )
 }
@@ -875,8 +921,8 @@ function SoupChoices({ ids, soups, onPick }: { ids: [string, string]; soups: Men
   if (!left || !right) return null
   return (
     <ChoicePair
-      left={{ title: left.name, detail: `${left.spice}. ${formatNaira(left.price)}`, onClick: () => onPick(left.id) }}
-      right={{ title: right.name, detail: `${right.spice}. ${formatNaira(right.price)}`, onClick: () => onPick(right.id) }}
+      left={{ title: left.name, image: menuPhoto(left.id)?.src, detail: `${left.spice}. ${formatNaira(left.price)}`, onClick: () => onPick(left.id) }}
+      right={{ title: right.name, image: menuPhoto(right.id)?.src, detail: `${right.spice}. ${formatNaira(right.price)}`, onClick: () => onPick(right.id) }}
     />
   )
 }
@@ -885,8 +931,8 @@ function ChoicePair({
   left,
   right,
 }: {
-  left: { title: string; detail: string; onClick: () => void; pressed?: boolean }
-  right: { title: string; detail: string; onClick: () => void; pressed?: boolean }
+  left: Choice
+  right: Choice
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2" role="group">
@@ -896,7 +942,70 @@ function ChoicePair({
   )
 }
 
-function ChoiceButton({ title, detail, onClick, pressed }: { title: string; detail: string; onClick: () => void; pressed?: boolean }) {
+function Receipt({
+  rows,
+  photo,
+  total,
+  onChange,
+}: {
+  rows: { section: Section; label: string; value: string }[]
+  photo?: string
+  total: string
+  onChange: (section: Section) => void
+}) {
+  return (
+    <div className="overflow-hidden rounded-[1.6rem] border border-ink/10 bg-paper shadow-[0_18px_40px_rgba(23,23,23,0.08)]">
+      <div className="relative aspect-[16/9] bg-sand">
+        {photo ? (
+          <Image key={photo} src={photo} alt="" fill sizes="420px" className="choice-arrive object-cover" />
+        ) : (
+          <div className="grid h-full place-items-center text-center text-muted">
+            <span>
+              <ChoiceIcon name="calendar" className="mx-auto h-8 w-8 text-forest/60" />
+              <span className="mt-2 block text-sm">Your room appears here when you choose it.</span>
+            </span>
+          </div>
+        )}
+        <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-gold-ink">Your booking</p>
+      </div>
+      <dl className="divide-y divide-ink/10 px-5">
+        {rows.map((row) => (
+          <div key={row.label} className="flex min-h-11 items-center justify-between gap-4 text-sm">
+            <dt className="text-muted">{row.label}</dt>
+            <dd className={row.value ? "text-right font-semibold text-ink" : "text-right text-muted"}>
+              {row.value ? (
+                <button
+                  key={row.value}
+                  type="button"
+                  onClick={() => onChange(row.section)}
+                  aria-label={`Change ${row.label.toLowerCase()}: ${row.value}`}
+                  className="choice-arrive inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 hover:bg-cream"
+                >
+                  <ChoiceIcon name="check" className="h-4 w-4 text-forest" />
+                  {row.value}
+                  <span aria-hidden="true" className="text-xs font-normal text-muted">
+                    ✎
+                  </span>
+                </button>
+              ) : (
+                "Not chosen yet"
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex items-baseline justify-between gap-3 border-t border-ink/10 bg-cream/60 px-5 py-4">
+        <p className="text-sm font-semibold text-gold-ink">Sample total</p>
+        <p className="font-display text-3xl leading-none">{total}</p>
+      </div>
+      <p className="px-5 py-3 text-xs text-muted">Nothing is paid on this page. We confirm on WhatsApp first.</p>
+    </div>
+  )
+}
+
+type Choice = { title: string; detail: string; onClick: () => void; pressed?: boolean; icon?: ChoiceIconName; image?: string }
+
+function ChoiceButton({ title, detail, onClick, pressed, icon, image }: Choice) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     const timer = window.setTimeout(() => setArmed(true), 320)
@@ -909,10 +1018,27 @@ function ChoiceButton({ title, detail, onClick, pressed }: { title: string; deta
       onClick={() => {
         if (armed) onClick()
       }}
-      className={`min-h-24 w-full rounded-[1.35rem] border px-5 py-4 text-left motion-safe:transition ${pressed ? "border-forest bg-forest text-paper" : "border-ink/10 bg-paper text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)] hover:border-gold"}`}
+      className={`group flex min-h-24 w-full items-center gap-4 rounded-[1.35rem] border px-4 py-3.5 text-left motion-safe:transition sm:px-5 ${pressed ? "border-forest bg-forest text-paper" : "border-ink/10 bg-paper text-ink shadow-[0_8px_18px_rgba(23,23,23,0.04)] hover:border-gold"}`}
     >
-      <span className="block font-display text-2xl leading-tight">{title}</span>
-      <span className={`mt-1 block text-base ${pressed ? "text-cream" : "text-muted"}`}>{detail}</span>
+      {image ? (
+        <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-sand sm:h-[4.5rem] sm:w-[4.5rem]">
+          <Image src={image} alt="" fill sizes="72px" className="object-cover" />
+        </span>
+      ) : icon ? (
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${pressed ? "bg-paper/15 text-gold" : "bg-forest/[0.07] text-forest"}`}>
+          <ChoiceIcon name={icon} className="h-6 w-6" />
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[1.45rem] leading-tight sm:text-2xl">{title}</span>
+        <span className={`mt-1 block text-[0.95rem] leading-snug ${pressed ? "text-cream" : "text-muted"}`}>{detail}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 ${pressed ? "bg-paper/15" : "bg-ink/[0.05] text-ink/70"}`}
+      >
+        {pressed ? "✓" : "›"}
+      </span>
     </button>
   )
 }

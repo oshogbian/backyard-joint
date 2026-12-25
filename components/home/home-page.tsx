@@ -81,8 +81,8 @@ export function HomePage() {
       </section>
 
       <section className="bg-cream/70 py-10 lg:py-14" aria-labelledby="book-title">
-        <Container className="grid gap-6 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-5">
+        <Container className="grid items-start gap-6 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
             <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">
               <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
               Rooms door
@@ -91,6 +91,7 @@ export function HomePage() {
               Book a room in a few taps.
             </h2>
             <p className="mt-3 max-w-md text-base text-muted">Each question has two big choices. We confirm on WhatsApp before you pay. Nothing is paid on this page.</p>
+            <div id="book-receipt" className="mt-8 hidden lg:block" />
           </div>
           <div className="lg:col-span-7">
             <BookingForm rooms={rooms} />
