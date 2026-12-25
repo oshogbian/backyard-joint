@@ -283,6 +283,14 @@ button,
     animation: art-arrive 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  .bulb {
+    animation: art-flicker 3.2s ease-in-out infinite;
+  }
+
+  .bulb-glow {
+    animation: art-glow 2.6s ease-in-out infinite;
+  }
+
   .hero-photo img {
     animation: hero-drift 24s ease-in-out infinite alternate;
   }
