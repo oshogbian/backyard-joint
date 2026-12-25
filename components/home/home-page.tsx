@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/section"
 import { Button } from "@/components/ui/button"
 import { Photo } from "@/components/ui/photo"
 import { site } from "@/config/site"
-import { placePhotos, roomPhoto, roomPhotos } from "@/lib/photos"
+import { menuPhoto, placePhotos, roomPhoto, roomPhotos } from "@/lib/photos"
 import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
@@ -22,6 +22,7 @@ export function HomePage() {
   const dishes = listFeaturedDishes()
   const from = Math.min(...rooms.map((room) => room.rates[3]))
   const soupFrom = Math.min(...listSoups().map((item) => item.price))
+  const beer = menuPhoto("star-lager") ?? placePhotos.yard
 
   return (
     <>
@@ -34,31 +35,51 @@ export function HomePage() {
               Bar &amp; Lodge
             </p>
             <h1 id="hero-title" className="arrive arrive-2 mt-3 font-display text-[2.6rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-[4.4rem]">
-              A clean room or a hot bowl.
+              <span className="lg:block">Rest well.</span> <span className="lg:block">Eat well.</span> <span className="block text-gold">Enjoy a cold one.</span>
             </h1>
             <p className="arrive arrive-3 mt-4 max-w-md text-base text-cream/90 sm:text-lg">
-              Private rooms for 3, 6, or 24 hours. Pepper soup through a separate door. Come for one, or both.
+              A private room for 3, 6, or 24 hours. Hot pepper soup and a cold beer at the bar, through a separate door.
             </p>
+            <p className="arrive arrive-3 mt-2 text-sm text-cream/70">Beer is for adults 18+, sold at the bar, never with a room.</p>
             <div className="arrive arrive-4 mt-6 grid grid-cols-2 gap-3 sm:flex">
               <Button href="#book" variant="paper" className="px-3 sm:px-5">
                 Book a room
               </Button>
               <Button href="/menu" variant="ghost" tone="dark" className="px-3 sm:px-5">
-                <span className="sm:hidden">Soup menu</span>
-                <span className="hidden sm:inline">Pepper soup menu</span>
+                <span className="sm:hidden">Food &amp; drinks</span>
+                <span className="hidden sm:inline">Food and drinks menu</span>
               </Button>
             </div>
             <OpenNow tone="dark" className="arrive arrive-4 mt-5 text-sm" />
           </div>
 
-          <figure className="arrive relative order-1 pb-14 lg:order-2 lg:col-span-7 lg:pb-20">
-            <div className="relative mr-10 sm:mr-24 lg:mr-28">
+          <figure className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
+            <div className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
               <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
               </p>
             </div>
-            <div className="absolute bottom-0 right-0 w-[52%] max-w-[22rem] sm:w-[44%]">
+            <div className="absolute bottom-0 left-1 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%]">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+                <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
+                <svg viewBox="0 0 40 80" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full text-cream/80" aria-hidden="true" focusable="false">
+                  {[
+                    [12, 70, 0],
+                    [20, 76, 1.3],
+                    [27, 72, 2.4],
+                    [16, 78, 3.1],
+                  ].map(([cx, cy, delay]) => (
+                    <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.4" fill="currentColor" className="art-bubble" style={{ animationDelay: `${delay}s` }} />
+                  ))}
+                </svg>
+              </div>
+              <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
+                Cold beer <span className="font-normal text-muted">18+</span>
+              </p>
+            </div>
+
+            <div className="absolute bottom-0 right-0 w-[48%] max-w-[21rem] sm:w-[40%]">
               <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
                 <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
                 <path d="M60 58 C50 44 70 36 60 22 C52 12 64 6 60 0" />
@@ -70,14 +91,11 @@ export function HomePage() {
               <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
               </p>
-              <span className="absolute -left-5 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-paper font-display text-xl italic text-ink shadow-lg sm:-left-7 sm:h-14 sm:w-14 sm:text-2xl" aria-hidden="true">
-                or
-              </span>
             </div>
-            <figcaption className="sr-only">Sample photographs of a room and a bowl of pepper soup. Not pictures of this place.</figcaption>
+            <figcaption className="sr-only">Sample photographs of a room, a bowl of pepper soup, and a bottle of beer. Not pictures of this place.</figcaption>
           </figure>
         </Container>
-        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place or its food.</p>
+        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place, its food, or its drinks.</p>
       </section>
 
       <section className="bg-cream/70 py-10 lg:py-14" aria-labelledby="book-title">
