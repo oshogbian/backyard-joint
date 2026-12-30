@@ -30,7 +30,20 @@ export function Parallax({ distance, className, children }: { distance: number; 
   )
 }
 
-export function Draggable({ className, delay = 0, children }: { className?: string; delay?: number; children: ReactNode }) {
+export function CueTag({ delay, className, children }: { delay: number; className?: string; children: ReactNode }) {
+  return (
+    <motion.p
+      className={className}
+      initial={{ y: 0, rotate: 0 }}
+      animate={{ y: [0, -16, 0, -5, 0], rotate: [0, -6, 4, -2, 0] }}
+      transition={{ duration: 0.9, delay, ease: "easeOut" }}
+    >
+      {children}
+    </motion.p>
+  )
+}
+
+export function Draggable({ className, children }: { className?: string; children: ReactNode }) {
   const area = useContext(AreaContext)
   return (
     <motion.div
@@ -38,9 +51,7 @@ export function Draggable({ className, delay = 0, children }: { className?: stri
       dragConstraints={area?.ref}
       dragElastic={0.15}
       dragMomentum={false}
-      initial={{ scale: 0.7, rotate: -10 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{ type: "spring", stiffness: 220, damping: 14, delay }}
+      transition={{ type: "spring", stiffness: 300, damping: 18 }}
       whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 1.08 }}
       whileDrag={{ scale: 1.08, rotate: 3, zIndex: 30 }}

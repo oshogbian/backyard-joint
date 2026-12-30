@@ -10,7 +10,9 @@ import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
 import { StringLights } from "@/components/art/string-lights"
-import { DragArea, Draggable, Parallax } from "@/components/home/hero-drag"
+import { CueTag, DragArea, Draggable, Parallax } from "@/components/home/hero-drag"
+import { heroBeats } from "@/components/home/hero-beats"
+import { HeroEyebrow, HeroHeadline, HeroRise } from "@/components/home/hero-headline"
 import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal"
 
 const needs = [
@@ -32,18 +34,15 @@ export function HomePage() {
         <StringLights className="text-cream" />
         <Container className="grid gap-8 pb-12 pt-2 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pb-16 lg:pt-4">
           <div className="order-2 lg:order-1 lg:col-span-5">
-            <p className="arrive flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-              <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
-              Bar &amp; Lodge
-            </p>
-            <h1 id="hero-title" className="arrive arrive-2 mt-3 font-display text-[2.6rem] font-medium leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-[4.4rem]">
-              <span className="lg:block">Rest well.</span> <span className="lg:block">Eat well.</span> <span className="block text-gold">Enjoy a cold one.</span>
-            </h1>
-            <p className="arrive arrive-3 mt-4 max-w-md text-base text-cream/90 sm:text-lg">
-              A private room for 3, 6, or 24 hours. Hot pepper soup and a cold beer at the bar, through a separate door.
-            </p>
-            <p className="arrive arrive-3 mt-2 text-sm text-cream/70">Beer is for adults 18+, sold at the bar, never with a room.</p>
-            <div className="arrive arrive-4 mt-6 grid grid-cols-2 gap-3 sm:flex">
+            <HeroEyebrow>Bar &amp; Lodge</HeroEyebrow>
+            <HeroHeadline />
+            <HeroRise>
+              <p className="mt-5 max-w-md text-base text-cream/90 sm:text-lg">
+                A private room for 3, 6, or 24 hours. Hot pepper soup and a cold beer at the bar, through a separate door.
+              </p>
+              <p className="mt-2 text-sm text-cream/70">Beer is for adults 18+, sold at the bar, never with a room.</p>
+            </HeroRise>
+            <HeroRise delay={0.12} className="mt-6 grid grid-cols-2 gap-3 sm:flex">
               <Button href="#book" variant="paper" className="px-3 sm:px-5">
                 Book a room
               </Button>
@@ -51,18 +50,20 @@ export function HomePage() {
                 <span className="sm:hidden">Food &amp; drinks</span>
                 <span className="hidden sm:inline">Food and drinks menu</span>
               </Button>
-            </div>
-            <OpenNow tone="dark" className="arrive arrive-4 mt-5 text-sm" />
+            </HeroRise>
+            <HeroRise delay={0.24}>
+              <OpenNow tone="dark" className="mt-5 text-sm" />
+            </HeroRise>
           </div>
 
           <DragArea className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
             <Parallax distance={40} className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
-              <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+              <CueTag delay={heroBeats.rest + 0.25} className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
-              </p>
+              </CueTag>
             </Parallax>
-            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none" delay={0.45}>
+            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
               <Parallax distance={-70}>
               <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
                 <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
@@ -77,13 +78,15 @@ export function HomePage() {
                   ))}
                 </svg>
               </div>
-              <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
-                Cold beer <span className="font-normal text-muted">18+</span>
-              </p>
+              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
+                <CueTag delay={heroBeats.enjoy + 0.45} className="whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
+                  Cold beer <span className="font-normal text-muted">18+</span>
+                </CueTag>
+              </div>
               </Parallax>
             </Draggable>
 
-            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none" delay={0.6}>
+            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none">
               <Parallax distance={-35}>
               <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
                 <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
@@ -93,9 +96,11 @@ export function HomePage() {
               <div className="relative aspect-square overflow-hidden rounded-full border-[6px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.4)] outline outline-2 outline-offset-4 outline-gold/70">
                 <Photo src={placePhotos.soup.src} alt={placePhotos.soup.alt} sizes="(min-width: 1024px) 22rem, 52vw" priority className="h-full w-full" />
               </div>
-              <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
-                Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
-              </p>
+              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
+                <CueTag delay={heroBeats.eat + 0.25} className="whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+                  Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
+                </CueTag>
+              </div>
               </Parallax>
             </Draggable>
             <figcaption className="sr-only">Sample photographs of a room, a bowl of pepper soup, and a bottle of beer. Not pictures of this place.</figcaption>
