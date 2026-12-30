@@ -10,7 +10,7 @@ import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
 import { StringLights } from "@/components/art/string-lights"
-import { CueTag, DragArea, Draggable, Parallax } from "@/components/home/hero-drag"
+import { CueTag, DragArea, Draggable, Magnetic, Parallax, SwayLights } from "@/components/home/hero-drag"
 import { heroBeats } from "@/components/home/hero-beats"
 import { HeroEyebrow, HeroHeadline, HeroRise } from "@/components/home/hero-headline"
 import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal"
@@ -31,7 +31,9 @@ export function HomePage() {
   return (
     <>
       <section className="relative isolate overflow-hidden bg-forest text-cream" aria-labelledby="hero-title">
-        <StringLights className="text-cream" />
+        <SwayLights>
+          <StringLights className="text-cream" />
+        </SwayLights>
         <Container className="grid gap-8 pb-12 pt-2 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pb-16 lg:pt-4">
           <div className="order-2 lg:order-1 lg:col-span-5">
             <HeroEyebrow>Bar &amp; Lodge</HeroEyebrow>
@@ -43,28 +45,33 @@ export function HomePage() {
               <p className="mt-2 text-sm text-cream/70">Beer is for adults 18+, sold at the bar, never with a room.</p>
             </HeroRise>
             <HeroRise delay={0.12} className="mt-6 grid grid-cols-2 gap-3 sm:flex">
-              <Button href="#book" variant="paper" className="px-3 sm:px-5">
-                Book a room
-              </Button>
-              <Button href="/menu" variant="ghost" tone="dark" className="px-3 sm:px-5">
-                <span className="sm:hidden">Food &amp; drinks</span>
-                <span className="hidden sm:inline">Food and drinks menu</span>
-              </Button>
+              <Magnetic>
+                <Button href="#book" variant="paper" className="w-full px-3 sm:px-5">
+                  Book a room
+                </Button>
+              </Magnetic>
+              <Magnetic>
+                <Button href="/menu" variant="ghost" tone="dark" className="w-full px-3 sm:px-5">
+                  <span className="sm:hidden">Food &amp; drinks</span>
+                  <span className="hidden sm:inline">Food and drinks menu</span>
+                </Button>
+              </Magnetic>
             </HeroRise>
             <HeroRise delay={0.24}>
               <OpenNow tone="dark" className="mt-5 text-sm" />
             </HeroRise>
           </div>
 
-          <DragArea className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
-            <Parallax distance={40} className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
+          <div className="arrive order-1 lg:order-2 lg:col-span-7">
+          <DragArea className="relative pb-20 sm:pb-24 lg:pb-28">
+            <Parallax distance={40} depth={-12} className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
               <CueTag delay={heroBeats.rest + 0.25} className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
               </CueTag>
             </Parallax>
-            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
-              <Parallax distance={-70}>
+            <Draggable piece="beer" className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
+              <Parallax distance={-70} depth={28}>
               <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
                 <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
                 <svg viewBox="0 0 40 80" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full text-cream/80" aria-hidden="true" focusable="false">
@@ -86,8 +93,8 @@ export function HomePage() {
               </Parallax>
             </Draggable>
 
-            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none">
-              <Parallax distance={-35}>
+            <Draggable piece="soup" className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none">
+              <Parallax distance={-35} depth={18}>
               <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
                 <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
                 <path d="M60 58 C50 44 70 36 60 22 C52 12 64 6 60 0" />
@@ -105,8 +112,9 @@ export function HomePage() {
             </Draggable>
             <figcaption className="sr-only">Sample photographs of a room, a bowl of pepper soup, and a bottle of beer. Not pictures of this place.</figcaption>
           </DragArea>
+          </div>
         </Container>
-        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place, its food, or its drinks. Drag the soup and the beer to move them.</p>
+        <p className="mx-auto w-full max-w-7xl px-4 pb-4 text-xs text-cream/60 sm:px-6">Sample photographs. Not pictures of this place, its food, or its drinks. Drag the beer onto the soup.</p>
       </section>
 
       <section className="bg-cream/70 py-10 lg:py-14" aria-labelledby="book-title">
