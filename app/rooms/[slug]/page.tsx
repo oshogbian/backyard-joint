@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { BookingForm } from "@/components/rooms/booking-form"
+import { BookingForm } from "@/components/rooms/booking-lazy"
 import { AmenityIcon, amenityLabel } from "@/components/ui/icons"
 import { PhotoSlot } from "@/components/ui/photo-slot"
 import { Container } from "@/components/ui/section"
@@ -9,6 +10,7 @@ import { rateFor, getRoomBySlug, listRooms } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { pageMetadata } from "@/lib/seo"
 import { site } from "@/config/site"
+import { PageTransition } from "@/components/motion/page-transition"
 
 export function generateStaticParams() {
   return listRooms().map((room) => ({ slug: room.slug }))
@@ -25,7 +27,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 }
 
-export default async function RoomPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function RoomPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <PageTransition>
+    <Suspense fallback={<RoomSkeleton />}>
+      <Room params={params} />
+    </Suspense>
+    </PageTransition>
+  )
+}
+
+function RoomSkeleton() {
+  return (
+    <Container className="py-4 sm:py-14" aria-busy="true">
+      <span className="sr-only">Loading the room…</span>
+      <div className="h-4 w-40 rounded-full bg-sand" />
+      <div className="mt-8 h-10 w-2/3 rounded-2xl bg-sand" />
+      <div className="mt-4 h-5 w-full rounded-full bg-sand/70" />
+      <div className="mt-8 aspect-[4/3] w-full rounded-[1.6rem] bg-sand lg:w-1/2" />
+    </Container>
+  )
+}
+
+async function Room({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const room = getRoomBySlug(slug)
   if (!room) notFound()
@@ -63,7 +87,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
           <BookingForm rooms={rooms} defaultSlug={room.slug} />
         </div>
         <div className="order-3">
-          <PhotoSlot title={room.name} slug={room.slug} priority note="Sample photograph. Not a picture of this room." />
+          <PhotoSlot title={room.name} slug={room.slug} priority shared note="Sample photograph. Not a picture of this room." />
           <ul className="mt-6 grid grid-cols-3 gap-2">
             {([3, 6, 24] as const).map((hours) => (
               <li key={hours} className="panel min-w-0 rounded-2xl px-2.5 py-3 sm:px-3">

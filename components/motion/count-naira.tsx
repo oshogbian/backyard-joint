@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react"
+import { m, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react"
 import { useEffect } from "react"
 import { formatNaira } from "@/lib/format"
 
@@ -15,5 +15,5 @@ export function CountNaira({ value }: { value: number }) {
     target.set(value)
   }, [reduce, spring, target, value])
 
-  return <motion.span>{text}</motion.span>
+  return <m.span>{text}</m.span>
 }

@@ -8,7 +8,9 @@ import type { Room } from "@/lib/types"
 export function RoomCard({ room, priority = false }: { room: Room; priority?: boolean }) {
   return (
     <article className="panel flex h-full flex-col rounded-[1.6rem] p-3 sm:p-4">
-      <PhotoSlot title={room.name} slug={room.slug} priority={priority} />
+      <Link href={`/rooms/${room.slug}`} tabIndex={-1} aria-hidden="true" className="block">
+        <PhotoSlot title={room.name} slug={room.slug} priority={priority} shared />
+      </Link>
       <h2 className="mt-4 font-display text-2xl leading-tight">
         <Link href={`/rooms/${room.slug}`} className="hover:text-forest">
           {room.name}

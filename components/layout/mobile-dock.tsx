@@ -1,6 +1,6 @@
 "use client"
 
-import { motion } from "motion/react"
+import { m } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { OrderBar } from "@/components/cart/cart"
@@ -17,19 +17,20 @@ export function MobileDock() {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper pb-[env(safe-area-inset-bottom)] text-ink md:hidden"
+      style={{ viewTransitionName: "site-dock" }}
       aria-label="Quick actions"
     >
       <OrderBar />
       <ul className="grid grid-cols-3">
         <li>
           <Link href="/#book" aria-current={book ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center text-sm font-semibold", book && "text-gold-ink")}>
-            {book ? <motion.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+            {book ? <m.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
             Book a room
           </Link>
         </li>
         <li>
           <Link href="/menu" aria-current={menu ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center text-sm font-semibold", menu && "text-gold-ink")}>
-            {menu ? <motion.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+            {menu ? <m.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
             Menu
           </Link>
         </li>

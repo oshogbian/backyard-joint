@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { HomePage } from "@/components/home/home-page"
 import { site } from "@/config/site"
+import { PageTransition } from "@/components/motion/page-transition"
 
 export const metadata: Metadata = {
   title: { absolute: `${site.fullName} — ${site.tagline}` },
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <HomePage />
+  return (
+    <PageTransition>
+      <HomePage />
+    </PageTransition>
+  )
 }

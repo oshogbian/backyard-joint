@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* The ₦ sign lives in the latin-ext files, which would otherwise download on every page that shows a price. */
+@font-face {
+  font-family: "Naira Display";
+  src: url("/fonts/fraunces-naira.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+20A6;
+}
+
+@font-face {
+  font-family: "Naira Sans";
+  src: local("Roboto"), local("Roboto-Regular"), local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica"), local("Arial"), local("ArialMT"), local("Noto Sans"), local("DejaVu Sans"), local("Liberation Sans");
+  font-weight: 100 900;
+  unicode-range: U+20A6;
+}
+
 @theme {
   --color-ink: #171717;
   --color-gold: #d0ae54;
@@ -26,8 +42,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-dm), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: "Naira Sans", var(--font-dm), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Naira Display", var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
 :root {
@@ -511,3 +527,258 @@ button,
   }
 }
 
+
+@media (prefers-reduced-motion: no-preference) {
+  .hx {
+    animation-delay: var(--d, 0s);
+    animation-fill-mode: backwards;
+  }
+
+  .hx-rise {
+    animation-name: hx-rise;
+    animation-duration: 0.85s;
+    animation-timing-function: cubic-bezier(0.2, 1.15, 0.3, 1);
+  }
+
+  .hx-drop {
+    animation-name: hx-drop;
+    animation-duration: 0.7s;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .hx-up {
+    animation-name: hx-up;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hx-hop {
+    animation-name: hx-hop;
+    animation-duration: 0.9s;
+    animation-timing-function: ease-out;
+  }
+
+  .hx-line {
+    animation-name: hx-line;
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hx-track {
+    animation-name: hx-track;
+    animation-duration: 0.9s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hx-draw {
+    stroke-dasharray: 1;
+    animation-name: hx-draw;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+@keyframes hx-rise {
+  from {
+    transform: translateY(110%) rotate(6deg);
+  }
+}
+
+@keyframes hx-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.9em) rotate(-24deg);
+  }
+}
+
+@keyframes hx-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes hx-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-16px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(0) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-5px) rotate(-2deg);
+  }
+}
+
+@keyframes hx-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes hx-track {
+  from {
+    opacity: 0;
+    letter-spacing: 0.5em;
+  }
+}
+
+@keyframes hx-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hx-lift {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hx-lift:hover {
+    transform: translateY(-8%) rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hx-letter {
+    animation:
+      hx-drop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) backwards,
+      hx-shimmer 5.1s ease-in-out var(--s, 2.4s) infinite;
+  }
+}
+
+@keyframes hx-shimmer {
+  0%,
+  18%,
+  100% {
+    color: var(--color-gold);
+  }
+  9% {
+    color: #fff4d6;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: vt-fade-out 140ms ease-in both;
+}
+
+::view-transition-new(.page-in) {
+  animation: vt-rise-in 340ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(site-header),
+::view-transition-group(site-dock) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(site-dock) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(site-dock) {
+  animation: none;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+.chip-fade {
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 2rem), transparent);
+}
+
+@media (min-width: 640px) {
+  .chip-fade {
+    mask-image: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-rise {
+      animation: scroll-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes scroll-rise {
+  from {
+    opacity: 0.2;
+    translate: 0 1.5rem;
+    scale: 0.97;
+  }
+}
+
+.fold {
+  interpolate-size: allow-keywords;
+}
+
+.fold::details-content {
+  block-size: 0;
+  overflow: hidden;
+}
+
+.fold[open]::details-content {
+  block-size: auto;
+}
+
+.fold summary:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+  border-radius: 1.3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fold::details-content {
+    transition:
+      block-size 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 280ms allow-discrete;
+  }
+
+  .fold-mark {
+    transition: rotate 220ms ease;
+  }
+}
+
+.fold[open] .fold-mark {
+  rotate: 45deg;
+}

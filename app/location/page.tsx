@@ -10,6 +10,7 @@ import { groupedHours, isPublishable, publicAddressLines } from "@/lib/hours"
 import { chatMessage, directionsMessage } from "@/lib/messages"
 import { pageMetadata } from "@/lib/seo"
 import { isSafeMapEmbed, whatsappHref, whatsappReady } from "@/lib/whatsapp"
+import { PageTransition } from "@/components/motion/page-transition"
 
 export const metadata: Metadata = pageMetadata({
   title: "Location",
@@ -26,6 +27,7 @@ export default function LocationPage() {
   const chatReady = whatsappReady()
 
   return (
+    <PageTransition>
     <Container className="py-12 sm:py-16">
       <div className="grid items-center gap-6 lg:grid-cols-[280px_1fr]">
         <Photo src={placePhotos.doors.src} alt={placePhotos.doors.alt} sizes="(min-width: 1024px) 280px, 100vw" priority className="aspect-[4/3] rounded-[1.6rem]" />
@@ -135,5 +137,6 @@ export default function LocationPage() {
         )}
       </div>
     </Container>
+    </PageTransition>
   )
 }

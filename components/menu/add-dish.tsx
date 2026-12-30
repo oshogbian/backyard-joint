@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, m } from "motion/react"
 import { QtyControl, useCart } from "@/components/cart/cart"
 import { Button } from "@/components/ui/button"
 
@@ -10,7 +10,7 @@ export function AddDish({ id, name, wide = false }: { id: string; name: string; 
 
   return (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div
+      <m.div
         key={qty > 0 ? "qty" : "add"}
         className={wide ? "w-full" : undefined}
         initial={{ opacity: 0, scale: 0.85 }}
@@ -25,7 +25,7 @@ export function AddDish({ id, name, wide = false }: { id: string; name: string; 
             Add
           </Button>
         )}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   )
 }

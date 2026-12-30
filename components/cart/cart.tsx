@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, m } from "motion/react"
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { fieldClass, Field } from "@/components/ui/field"
@@ -118,7 +118,7 @@ export function CartButton() {
       <TrayIcon />
       <span>Order</span>
       {count > 0 ? (
-        <motion.span
+        <m.span
           key={count}
           initial={{ scale: 1.7, rotate: -12 }}
           animate={{ scale: 1, rotate: 0 }}
@@ -126,7 +126,7 @@ export function CartButton() {
           className="inline-flex h-6 min-w-6 items-center justify-center bg-gold px-1.5 text-xs font-bold text-ink"
         >
           {count}
-        </motion.span>
+        </m.span>
       ) : null}
     </button>
   )
@@ -219,7 +219,7 @@ export function CartDrawer() {
     <AnimatePresence>
       {open ? (
         <div className="fixed inset-0 z-50">
-          <motion.button
+          <m.button
             type="button"
             aria-label="Close order tray"
             className="absolute inset-0 bg-deep/70"
@@ -228,7 +228,7 @@ export function CartDrawer() {
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
           />
-          <motion.aside
+          <m.aside
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -356,7 +356,7 @@ export function CartDrawer() {
                 ) : null}
               </div>
             ) : null}
-          </motion.aside>
+          </m.aside>
         </div>
       ) : null}
     </AnimatePresence>

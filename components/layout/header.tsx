@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, m } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -30,7 +30,7 @@ export function Header() {
   const whatsapp = chatReady ? whatsappHref(chatMessage()) : "/location"
   const call = phoneReady() ? `tel:${site.contact.phoneTel}` : "/location"
   return (
-    <header className="sticky top-0 z-40 border-b border-gold/50 bg-paper/95 pt-[env(safe-area-inset-top)] text-ink backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-gold/50 bg-paper/95 pt-[env(safe-area-inset-top)] text-ink backdrop-blur" style={{ viewTransitionName: "site-header" }}>
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-2 sm:px-6 md:gap-2 md:py-3">
         <div className="flex items-center justify-between gap-3">
           <Link href="/" className="logo-link flex min-w-0 items-center gap-2" onClick={() => setOpen(false)}>
@@ -52,7 +52,7 @@ export function Header() {
                   aria-current={current ? "page" : undefined}
                 >
                   {item.label}
-                  {current ? <motion.span layoutId="nav-underline" className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
+                  {current ? <m.span layoutId="nav-underline" className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
                 </Link>
               )
             })}
@@ -88,7 +88,7 @@ export function Header() {
             aria-current={pathname === "/" || pathname.startsWith("/rooms") ? "page" : undefined}
           >
             Book a room
-            {pathname === "/" || pathname.startsWith("/rooms") ? <motion.span layoutId="short-underline" className="absolute inset-x-3 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
+            {pathname === "/" || pathname.startsWith("/rooms") ? <m.span layoutId="short-underline" className="absolute inset-x-3 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
           </Link>
           <Link
             href="/menu"
@@ -96,7 +96,7 @@ export function Header() {
             aria-current={pathname.startsWith("/menu") ? "page" : undefined}
           >
             Menu
-            {pathname.startsWith("/menu") ? <motion.span layoutId="short-underline" className="absolute inset-x-5 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
+            {pathname.startsWith("/menu") ? <m.span layoutId="short-underline" className="absolute inset-x-5 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
           </Link>
           <a href={whatsapp} className="flex min-h-11 items-center justify-center whitespace-nowrap text-xs font-semibold" {...(chatReady ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             WhatsApp
@@ -108,7 +108,7 @@ export function Header() {
       </div>
       <AnimatePresence>
         {open ? (
-          <motion.nav
+          <m.nav
             id="mobile-nav"
             aria-label="Mobile"
             className="overflow-hidden border-t border-ink/10 bg-paper md:hidden"
@@ -131,7 +131,7 @@ export function Header() {
                 </Button>
               </li>
             </ul>
-          </motion.nav>
+          </m.nav>
         ) : null}
       </AnimatePresence>
     </header>

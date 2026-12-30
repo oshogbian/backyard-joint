@@ -1,6 +1,6 @@
 "use client"
 
-import { motion } from "motion/react"
+import { m } from "motion/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { AddDish } from "@/components/menu/add-dish"
 import { DishPhoto } from "@/components/menu/dish-photo"
@@ -67,7 +67,7 @@ export function MenuBrowser() {
     const chip = chipRefs.current[active]
     const nav = chip?.parentElement
     if (!chip || !nav) return
-    nav.scrollTo({ left: chip.offsetLeft - nav.clientWidth / 2 + chip.clientWidth / 2 })
+    nav.scrollTo({ left: chip.offsetLeft - nav.clientWidth / 2 + chip.clientWidth / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
   }, [active])
 
   return (
@@ -84,7 +84,7 @@ export function MenuBrowser() {
         style={{ top: "var(--menu-stick, 6.8125rem)" }}
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-          <nav className="flex flex-wrap gap-2" aria-label="Menu categories">
+          <nav className="no-scrollbar chip-fade -mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 sm:mx-0 sm:px-0" aria-label="Menu categories">
             {filtered.map((group) => (
               <a
                 key={group.category.id}
@@ -94,10 +94,10 @@ export function MenuBrowser() {
                 href={`#${group.category.id}`}
                 aria-current={active === group.category.id ? "true" : undefined}
                 onClick={() => setActive(group.category.id)}
-                className={`btn-motion relative isolate flex min-h-11 shrink-0 items-center rounded-full bg-sand px-3 text-sm font-semibold sm:px-4 ${active === group.category.id ? "text-paper" : "text-ink"}`}
+                className={`btn-motion relative isolate flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full bg-sand px-3 text-sm font-semibold sm:px-4 ${active === group.category.id ? "text-paper" : "text-ink"}`}
               >
                 {active === group.category.id ? (
-                  <motion.span layoutId="menu-chip" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                  <m.span layoutId="menu-chip" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
                 ) : null}
                 {group.category.label}
               </a>
@@ -129,7 +129,7 @@ export function MenuBrowser() {
               <p className="mt-1 hidden text-muted sm:block">{group.category.blurb}</p>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {group.items.map((item) => (
-                  <li key={item.id} id={item.id} className="panel rounded-[1.3rem] p-3 sm:p-4">
+                  <li key={item.id} id={item.id} className="scroll-rise panel rounded-[1.3rem] p-3 sm:p-4">
                     <div className="flex gap-3">
                       <DishPhoto id={item.id} className="w-[4.75rem] shrink-0 self-start rounded-[1rem] sm:w-28" />
                       <div className="flex min-w-0 flex-1 flex-col">

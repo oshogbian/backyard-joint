@@ -3,7 +3,7 @@
 import Image from "next/image"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { createPortal } from "react-dom"
-import { AnimatePresence, motion, type Variants } from "motion/react"
+import { AnimatePresence, m, type Variants } from "motion/react"
 import { CountNaira } from "@/components/motion/count-naira"
 import { useCart } from "@/components/cart/cart"
 import { site } from "@/config/site"
@@ -390,7 +390,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     return (
       <>
         {receipt}
-        <motion.div
+        <m.div
           id="book"
           className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0"
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -461,7 +461,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             </button>
           </div>
         )}
-      </motion.div>
+      </m.div>
       </>
     )
   }
@@ -487,7 +487,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         <div className="mt-2 grid grid-cols-6 gap-1" aria-hidden="true">
           {sections.map((name, index) => (
             <span key={name} className="h-1.5 overflow-hidden rounded-full bg-ink/10">
-              <motion.span
+              <m.span
                 className="block h-full origin-left rounded-full bg-forest"
                 initial={false}
                 animate={{ scaleX: index < step ? 1 : 0 }}
@@ -516,7 +516,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
           <ul className={`mt-3 flex flex-wrap gap-1.5 ${receiptNode ? "lg:hidden" : ""}`} aria-label="Your answers so far">
             <AnimatePresence initial={false}>
             {answers.map((answer) => (
-              <motion.li
+              <m.li
                 key={answer.section}
                 layout
                 initial={{ opacity: 0, scale: 0.6 }}
@@ -533,7 +533,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                   {answer.label}
                   <span aria-hidden="true" className="text-xs text-muted">✎</span>
                 </button>
-              </motion.li>
+              </m.li>
             ))}
             </AnimatePresence>
           </ul>
@@ -541,7 +541,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         {preset && !chosenLine.includes(preset.name) ? <p className="mt-1 text-sm text-muted">This booking is for {preset.name}.</p> : null}
 
         <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-        <motion.div
+        <m.div
           className="mt-4"
           id="book-choices"
           key={`${ask.id}-${stack.length}`}
@@ -872,7 +872,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
               </div>
             </section>
           ) : null}
-        </motion.div>
+        </m.div>
         </AnimatePresence>
 
         {submitted && Object.keys({ ...errors, ...clockErrors }).length > 0 ? (

@@ -12,11 +12,11 @@ export function Photo({
   alt: string
   className?: string
   sizes?: string
-  priority?: boolean
+  priority?: boolean | "eager"
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-sand", className)}>
-      <Image src={src} alt={alt} fill sizes={sizes} preload={priority} loading={priority ? "eager" : "lazy"} className="object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} preload={priority === true} fetchPriority={priority === true ? "high" : undefined} loading={priority ? "eager" : "lazy"} className="object-cover" />
     </div>
   )
 }

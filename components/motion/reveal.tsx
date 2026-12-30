@@ -1,12 +1,12 @@
 "use client"
 
-import { motion, type HTMLMotionProps, type Variants } from "motion/react"
+import { m, type HTMLMotionProps, type Variants } from "motion/react"
 
 const ease = [0.22, 1, 0.36, 1] as const
 
 export function Reveal({ delay = 0, ...props }: HTMLMotionProps<"div"> & { delay?: number }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
@@ -27,9 +27,9 @@ const item: Variants = {
 }
 
 export function RevealList(props: HTMLMotionProps<"ul">) {
-  return <motion.ul variants={list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }} {...props} />
+  return <m.ul variants={list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }} {...props} />
 }
 
 export function RevealItem(props: HTMLMotionProps<"li">) {
-  return <motion.li variants={item} {...props} />
+  return <m.li variants={item} {...props} />
 }

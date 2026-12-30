@@ -1,5 +1,5 @@
 import { FoodPicks } from "@/components/home/food-picks"
-import { BookingForm } from "@/components/rooms/booking-form"
+import { BookingForm } from "@/components/rooms/booking-lazy"
 import Link from "next/link"
 import { Container } from "@/components/ui/section"
 import { Button } from "@/components/ui/button"
@@ -10,10 +10,11 @@ import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
 import { StringLights } from "@/components/art/string-lights"
-import { CueTag, DragArea, Draggable, Magnetic, Parallax, SwayLights } from "@/components/home/hero-drag"
-import { heroBeats } from "@/components/home/hero-beats"
-import { HeroEyebrow, HeroHeadline, HeroRise } from "@/components/home/hero-headline"
+import { DragArea, Draggable, Magnetic, Parallax, SwayLights } from "@/components/home/hero-drag"
+import { beat, heroBeats } from "@/components/home/hero-beats"
+import { HeroEyebrow, HeroHeadline } from "@/components/home/hero-headline"
 import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal"
+import { SharedPhoto } from "@/components/motion/page-transition"
 
 const needs = [
   "Somewhere private to wash and rest.",
@@ -38,13 +39,13 @@ export function HomePage() {
           <div className="order-2 lg:order-1 lg:col-span-5">
             <HeroEyebrow>Bar &amp; Lodge</HeroEyebrow>
             <HeroHeadline />
-            <HeroRise>
+            <div className="hx hx-up" style={beat(heroBeats.copy)}>
               <p className="mt-5 max-w-md text-base text-cream/90 sm:text-lg">
                 A private room for 3, 6, or 24 hours. Hot pepper soup and a cold beer at the bar, through a separate door.
               </p>
               <p className="mt-2 text-sm text-cream/70">Beer is for adults 18+, sold at the bar, never with a room.</p>
-            </HeroRise>
-            <HeroRise delay={0.12} className="mt-6 grid grid-cols-2 gap-3 sm:flex">
+            </div>
+            <div className="hx hx-up mt-6 grid grid-cols-2 gap-3 sm:flex" style={beat(heroBeats.copy + 0.12)}>
               <Magnetic>
                 <Button href="#book" variant="paper" className="w-full px-3 sm:px-5">
                   Book a room
@@ -56,24 +57,24 @@ export function HomePage() {
                   <span className="hidden sm:inline">Food and drinks menu</span>
                 </Button>
               </Magnetic>
-            </HeroRise>
-            <HeroRise delay={0.24}>
+            </div>
+            <div className="hx hx-up" style={beat(heroBeats.copy + 0.24)}>
               <OpenNow tone="dark" className="mt-5 text-sm" />
-            </HeroRise>
+            </div>
           </div>
 
-          <div className="arrive order-1 lg:order-2 lg:col-span-7">
+          <div className="order-1 lg:order-2 lg:col-span-7">
           <DragArea className="relative pb-20 sm:pb-24 lg:pb-28">
             <Parallax distance={40} depth={-12} className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
-              <CueTag delay={heroBeats.rest + 0.25} className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+              <p className="hx hx-hop absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow" style={beat(heroBeats.rest + 0.25)}>
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
-              </CueTag>
+              </p>
             </Parallax>
             <Draggable piece="beer" className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
               <Parallax distance={-70} depth={28}>
               <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-                <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
+                <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority="eager" className="h-full w-full" />
                 <svg viewBox="0 0 40 80" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full text-cream/80" aria-hidden="true" focusable="false">
                   {[
                     [12, 70, 0],
@@ -86,9 +87,9 @@ export function HomePage() {
                 </svg>
               </div>
               <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
-                <CueTag delay={heroBeats.enjoy + 0.45} className="whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
+                <p className="hx hx-hop whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow" style={beat(heroBeats.enjoy + 0.45)}>
                   Cold beer <span className="font-normal text-muted">18+</span>
-                </CueTag>
+                </p>
               </div>
               </Parallax>
             </Draggable>
@@ -101,12 +102,12 @@ export function HomePage() {
                 <path d="M90 58 C80 44 100 36 90 22 C82 12 94 6 90 0" />
               </svg>
               <div className="relative aspect-square overflow-hidden rounded-full border-[6px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.4)] outline outline-2 outline-offset-4 outline-gold/70">
-                <Photo src={placePhotos.soup.src} alt={placePhotos.soup.alt} sizes="(min-width: 1024px) 22rem, 52vw" priority className="h-full w-full" />
+                <Photo src={placePhotos.soup.src} alt={placePhotos.soup.alt} sizes="(min-width: 1024px) 22rem, 52vw" priority="eager" className="h-full w-full" />
               </div>
               <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
-                <CueTag delay={heroBeats.eat + 0.25} className="whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
+                <p className="hx hx-hop whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow" style={beat(heroBeats.eat + 0.25)}>
                   Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
-                </CueTag>
+                </p>
               </div>
               </Parallax>
             </Draggable>
@@ -197,7 +198,9 @@ export function HomePage() {
               return (
                 <RevealItem key={room.slug} className="panel flex h-full gap-3 rounded-[1.5rem] p-3 md:flex-col">
                   <Link href={`/rooms/${room.slug}`} className="w-[7.25rem] shrink-0 self-start md:w-full" tabIndex={-1} aria-hidden="true">
-                    <Photo src={photo.src} alt="" sizes="(min-width: 768px) 30vw, 116px" className="aspect-square rounded-[1.1rem] md:aspect-[4/3]" />
+                    <SharedPhoto name={`room-photo-${room.slug}`}>
+                      <Photo src={photo.src} alt="" sizes="(min-width: 768px) 30vw, 116px" className="aspect-square rounded-[1.1rem] md:aspect-[4/3]" />
+                    </SharedPhoto>
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <h4 className="font-display text-xl leading-tight md:mt-1 md:text-2xl">

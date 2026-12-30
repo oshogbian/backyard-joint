@@ -5,6 +5,7 @@ import { placePhotos } from "@/lib/photos"
 import { Container, Eyebrow } from "@/components/ui/section"
 import { site } from "@/config/site"
 import { pageMetadata } from "@/lib/seo"
+import { PageTransition } from "@/components/motion/page-transition"
 
 export const metadata: Metadata = pageMetadata({
   title: "Pepper soup and bar",
@@ -14,6 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function MenuPage() {
   return (
+    <PageTransition>
     <>
       <Container className="grid grid-cols-[4.5rem_1fr] items-center gap-3 pt-3 sm:gap-6 sm:pt-12 lg:grid-cols-[180px_1fr]">
         <div className="w-16 lg:mx-auto lg:w-full lg:max-w-[180px]">
@@ -35,5 +37,6 @@ export default function MenuPage() {
         </p>
       </Container>
     </>
+    </PageTransition>
   )
 }

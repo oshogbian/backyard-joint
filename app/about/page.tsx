@@ -6,6 +6,7 @@ import { Container, Eyebrow } from "@/components/ui/section"
 import { site } from "@/config/site"
 import { photoCredits, placePhotos, roomPhotos } from "@/lib/photos"
 import { pageMetadata } from "@/lib/seo"
+import { PageTransition } from "@/components/motion/page-transition"
 
 const standards = [
   { title: "A clean room", body: "Linen is changed after every stay. The bathroom is part of the room, not a shared corridor.", photo: roomPhotos["private-double"] },
@@ -21,6 +22,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function AboutPage() {
   return (
+    <PageTransition>
     <Container className="py-12 sm:py-16">
       <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="order-1">
@@ -73,5 +75,6 @@ export default function AboutPage() {
         </Button>
       </div>
     </Container>
+    </PageTransition>
   )
 }

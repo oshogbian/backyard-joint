@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react"
+import { AnimatePresence, m, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react"
 
 type Piece = "beer" | "soup"
@@ -67,7 +67,7 @@ export function DragArea({ className, children }: { className?: string; children
 
   return (
     <AreaContext.Provider value={{ ref, progress: scrollYProgress, px, py, register, checkTouch }}>
-      <motion.figure
+      <m.figure
         ref={ref}
         className={className}
         onPointerMove={track}
@@ -78,7 +78,7 @@ export function DragArea({ className, children }: { className?: string; children
         <AnimatePresence>
           {burst ? <Cheers key={burst.key} x={burst.x} y={burst.y} onDone={() => setBurst(null)} /> : null}
         </AnimatePresence>
-      </motion.figure>
+      </m.figure>
     </AreaContext.Provider>
   )
 }
@@ -90,14 +90,14 @@ function Cheers({ x, y, onDone }: { x: number; y: number; onDone: () => void }) 
   }, [onDone])
 
   return (
-    <motion.div
+    <m.div
       className="pointer-events-none absolute z-40"
       style={{ left: x, top: y }}
       exit={{ opacity: 0, transition: { duration: 0.3 } }}
       aria-hidden="true"
     >
       {Array.from({ length: 10 }, (_, index) => (
-        <motion.span
+        <m.span
           key={index}
           className="absolute left-0 top-0 h-3 w-1 origin-bottom rounded-full bg-gold"
           style={{ rotate: index * 36, x: "-50%", y: "-100%" }}
@@ -106,15 +106,15 @@ function Cheers({ x, y, onDone }: { x: number; y: number; onDone: () => void }) 
           transition={{ duration: 0.7, ease: "easeOut" }}
         />
       ))}
-      <motion.p
+      <m.p
         className="absolute left-0 top-0 -translate-x-1/2 -translate-y-[170%] whitespace-nowrap rounded-full bg-paper px-3.5 py-1.5 text-sm font-semibold text-ink shadow-lg"
         initial={{ scale: 0.4, opacity: 0, y: 10 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 520, damping: 18 }}
       >
         Cheers! <span className="font-normal text-muted">Soup and a cold one.</span>
-      </motion.p>
-    </motion.div>
+      </m.p>
+    </m.div>
   )
 }
 
@@ -125,29 +125,16 @@ export function Parallax({ distance, depth = 0, className, children }: { distanc
   const x = useTransform(area?.px ?? still, (value) => value * depth)
   const y = useTransform([area?.progress ?? page, area?.py ?? still], ([scroll, pointer]: number[]) => scroll * distance + pointer * depth)
   return (
-    <motion.div style={{ x, y }} className={className}>
+    <m.div style={{ x, y }} className={className}>
       {children}
-    </motion.div>
-  )
-}
-
-export function CueTag({ delay, className, children }: { delay: number; className?: string; children: ReactNode }) {
-  return (
-    <motion.p
-      className={className}
-      initial={{ y: 0, rotate: 0 }}
-      animate={{ y: [0, -16, 0, -5, 0], rotate: [0, -6, 4, -2, 0] }}
-      transition={{ duration: 0.9, delay, ease: "easeOut" }}
-    >
-      {children}
-    </motion.p>
+    </m.div>
   )
 }
 
 export function Draggable({ piece, className, children }: { piece: Piece; className?: string; children: ReactNode }) {
   const area = useContext(AreaContext)
   return (
-    <motion.div
+    <m.div
       ref={(node) => area?.register(piece, node)}
       drag
       dragConstraints={area?.ref}
@@ -161,7 +148,7 @@ export function Draggable({ piece, className, children }: { piece: Piece; classN
       className={`cursor-grab select-none active:cursor-grabbing ${className ?? ""}`}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -170,7 +157,7 @@ export function SwayLights({ children }: { children: ReactNode }) {
   const velocity = useSpring(useVelocity(scrollY), { stiffness: 90, damping: 12 })
   const skewX = useTransform(velocity, [-2500, 0, 2500], [-6, 0, 6], { clamp: true })
   const scaleY = useTransform(velocity, [-2500, 0, 2500], [1.35, 1, 1.35], { clamp: true })
-  return <motion.div style={{ skewX, scaleY, originY: 0 }}>{children}</motion.div>
+  return <m.div style={{ skewX, scaleY, originY: 0 }}>{children}</m.div>
 }
 
 export function Magnetic({ className, children }: { className?: string; children: ReactNode }) {
@@ -180,7 +167,7 @@ export function Magnetic({ className, children }: { className?: string; children
   const y = useSpring(rawY, { stiffness: 260, damping: 18 })
   const reduce = useReducedMotion()
   return (
-    <motion.div
+    <m.div
       className={className}
       style={{ x, y }}
       onPointerMove={(event) => {
@@ -195,6 +182,6 @@ export function Magnetic({ className, children }: { className?: string; children
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }
