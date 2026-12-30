@@ -1,5 +1,6 @@
 "use client"
 
+import { motion } from "motion/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { AddDish } from "@/components/menu/add-dish"
 import { DishPhoto } from "@/components/menu/dish-photo"
@@ -93,8 +94,11 @@ export function MenuBrowser() {
                 href={`#${group.category.id}`}
                 aria-current={active === group.category.id ? "true" : undefined}
                 onClick={() => setActive(group.category.id)}
-                className={`btn-motion flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold sm:px-4 ${active === group.category.id ? "bg-ink text-paper" : "bg-sand text-ink"}`}
+                className={`btn-motion relative isolate flex min-h-11 shrink-0 items-center rounded-full bg-sand px-3 text-sm font-semibold sm:px-4 ${active === group.category.id ? "text-paper" : "text-ink"}`}
               >
+                {active === group.category.id ? (
+                  <motion.span layoutId="menu-chip" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                ) : null}
                 {group.category.label}
               </a>
             ))}

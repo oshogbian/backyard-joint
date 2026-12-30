@@ -10,7 +10,8 @@ import { listFeaturedDishes, listRooms, listSoups } from "@/lib/data"
 import { formatNaira } from "@/lib/format"
 import { OpenNow } from "@/components/ui/open-now"
 import { StringLights } from "@/components/art/string-lights"
-import { DragArea, Draggable } from "@/components/home/hero-drag"
+import { DragArea, Draggable, Parallax } from "@/components/home/hero-drag"
+import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal"
 
 const needs = [
   "Somewhere private to wash and rest.",
@@ -55,13 +56,14 @@ export function HomePage() {
           </div>
 
           <DragArea className="arrive relative order-1 pb-20 sm:pb-24 lg:order-2 lg:col-span-7 lg:pb-28">
-            <div className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
+            <Parallax distance={40} className="relative mx-2 sm:mx-10 lg:ml-8 lg:mr-16">
               <Photo src={roomPhotos["private-double"].src} alt={roomPhotos["private-double"].alt} sizes="(min-width: 1024px) 45vw, 85vw" priority className="hero-photo aspect-[4/3] rounded-[1.8rem] shadow-[0_24px_60px_rgba(0,0,0,0.35)]" />
               <p className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Rooms <span className="font-normal text-muted">from {formatNaira(from)}</span>
               </p>
-            </div>
-            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none">
+            </Parallax>
+            <Draggable className="absolute bottom-0 left-1 z-10 w-[30%] max-w-[11rem] -rotate-[4deg] sm:left-4 sm:w-[24%] [&_img]:pointer-events-none" delay={0.45}>
+              <Parallax distance={-70}>
               <div className="relative aspect-[3/4] overflow-hidden rounded-[1.3rem] border-[5px] border-forest shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
                 <Photo src={beer.src} alt={beer.alt} sizes="(min-width: 1024px) 11rem, 30vw" priority className="h-full w-full" />
                 <svg viewBox="0 0 40 80" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 w-full text-cream/80" aria-hidden="true" focusable="false">
@@ -78,9 +80,11 @@ export function HomePage() {
               <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-sm font-semibold text-ink shadow">
                 Cold beer <span className="font-normal text-muted">18+</span>
               </p>
+              </Parallax>
             </Draggable>
 
-            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none">
+            <Draggable className="absolute bottom-0 right-0 z-10 w-[48%] max-w-[21rem] sm:w-[40%] [&_img]:pointer-events-none" delay={0.6}>
+              <Parallax distance={-35}>
               <svg viewBox="0 0 120 60" className="steam pointer-events-none absolute -top-12 left-1/2 w-2/3 -translate-x-1/2 text-cream" aria-hidden="true" focusable="false">
                 <path d="M30 58 C20 44 40 36 30 22 C22 12 34 6 30 0" />
                 <path d="M60 58 C50 44 70 36 60 22 C52 12 64 6 60 0" />
@@ -92,6 +96,7 @@ export function HomePage() {
               <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-3.5 py-1.5 text-sm font-semibold text-ink shadow">
                 Pepper soup <span className="font-normal">from {formatNaira(soupFrom)}</span>
               </p>
+              </Parallax>
             </Draggable>
             <figcaption className="sr-only">Sample photographs of a room, a bowl of pepper soup, and a bottle of beer. Not pictures of this place.</figcaption>
           </DragArea>
@@ -124,29 +129,29 @@ export function HomePage() {
             <h2 id="problem-title" className="font-display text-3xl font-medium tracking-tight">
               What you need
             </h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+            <RevealList className="mt-4 grid gap-3 sm:grid-cols-3">
               {needs.map((need, index) => (
-                <li key={need} className="flex gap-3 rounded-[1.2rem] bg-paper/80 p-4 sm:flex-col">
+                <RevealItem key={need} className="flex gap-3 rounded-[1.2rem] bg-paper/80 p-4 sm:flex-col">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest font-display text-sm text-cream" aria-hidden="true">
                     {index + 1}
                   </span>
                   <span>{need}</span>
-                </li>
+                </RevealItem>
               ))}
-            </ul>
+            </RevealList>
           </div>
-          <div className="lg:col-span-5 lg:self-end">
+          <Reveal className="lg:col-span-5 lg:self-end" delay={0.15}>
             <h2 id="guide-title" className="font-display text-3xl font-medium tracking-tight">
               How Backyard Joint helps
             </h2>
             <p className="mt-4 text-base">Sample prices start at {formatNaira(from)} for 3 hours. We confirm on WhatsApp before you pay.</p>
-          </div>
+          </Reveal>
         </Container>
       </section>
 
       <section className="bg-forest py-10 text-cream" aria-labelledby="wait-title">
         <Container className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <Reveal>
             <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
               <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
               Before you leave it
@@ -155,7 +160,7 @@ export function HomePage() {
               If the room is not booked
             </h2>
             <p className="mt-3 max-w-2xl text-base text-cream/90">You still have nowhere private to rest, and you still do not know if a room is free.</p>
-          </div>
+          </Reveal>
           <Button href="#book" variant="paper" className="w-full sm:w-auto">
             Book a room
           </Button>
@@ -173,11 +178,11 @@ export function HomePage() {
             Rooms
           </h3>
           <p className="mt-1 text-sm text-muted">Sample photographs. Not pictures of these rooms.</p>
-          <ul className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
+          <RevealList className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
             {rooms.map((room) => {
               const photo = roomPhoto(room.slug)
               return (
-                <li key={room.slug} className="panel flex h-full gap-3 rounded-[1.5rem] p-3 md:flex-col">
+                <RevealItem key={room.slug} className="panel flex h-full gap-3 rounded-[1.5rem] p-3 md:flex-col">
                   <Link href={`/rooms/${room.slug}`} className="w-[7.25rem] shrink-0 self-start md:w-full" tabIndex={-1} aria-hidden="true">
                     <Photo src={photo.src} alt="" sizes="(min-width: 768px) 30vw, 116px" className="aspect-square rounded-[1.1rem] md:aspect-[4/3]" />
                   </Link>
@@ -203,17 +208,17 @@ export function HomePage() {
                       </Button>
                     </div>
                   </div>
-                </li>
+                </RevealItem>
               )
             })}
-          </ul>
+          </RevealList>
           <p className="mt-4 text-sm text-muted">{site.pricingNote}</p>
         </Container>
       </section>
 
       <section className="bg-cream/50 py-10" aria-labelledby="menu-title">
         <Container>
-          <div className="grid items-center gap-5 lg:grid-cols-[1fr_220px]">
+          <Reveal className="grid items-center gap-5 lg:grid-cols-[1fr_220px]">
             <div>
               <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">
                 <span className="inline-block h-px w-8 bg-gold" aria-hidden="true" />
@@ -227,7 +232,7 @@ export function HomePage() {
             <figure className="mx-auto hidden w-40 lg:block lg:w-full">
               <Photo src={placePhotos.bowl.src} alt={placePhotos.bowl.alt} sizes="220px" className="aspect-square rounded-[1.4rem]" />
             </figure>
-          </div>
+          </Reveal>
           <FoodPicks dishes={dishes} />
           <p className="mt-4 text-sm text-muted">Sample prices for planning. They are not a quote.</p>
           <p className="mt-2 text-sm text-muted">{site.rules.alcohol}</p>

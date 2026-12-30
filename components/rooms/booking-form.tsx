@@ -3,6 +3,8 @@
 import Image from "next/image"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { createPortal } from "react-dom"
+import { AnimatePresence, motion, type Variants } from "motion/react"
+import { CountNaira } from "@/components/motion/count-naira"
 import { useCart } from "@/components/cart/cart"
 import { site } from "@/config/site"
 import { listSoups } from "@/lib/data"
@@ -38,6 +40,12 @@ type Frame = { ask: Ask; draft: BookingDraft }
 
 const sections = ["Day", "Time", "Hours", "Room", "Food", "Details"] as const
 type Section = (typeof sections)[number]
+
+const stepSlide: Variants = {
+  enter: (direction: number) => ({ x: direction * 48, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  leave: (direction: number) => ({ x: direction * -48, opacity: 0, pointerEvents: "none", transition: { duration: 0.18 } }),
+}
 
 function sectionOf(ask: Ask): Section {
   if (ask.id === "day" || ask.id === "tomorrow" || ask.id === "dates") return "Day"
@@ -156,6 +164,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     rules: false,
   }
   const [stack, setStack] = useState<Frame[]>([{ ask: { id: "day" }, draft: blank }])
+  const [direction, setDirection] = useState(1)
   const [submitted, setSubmitted] = useState(false)
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [clockErrors, setClockErrors] = useState<FieldErrors>({})
@@ -223,6 +232,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   }, [stack.length])
 
   function advance(nextAsk: Ask, patch: Partial<BookingDraft>) {
+    setDirection(1)
     setStack((current) => {
       const last = current[current.length - 1]
       return [...current, { ask: nextAsk, draft: { ...last.draft, ...patch } }]
@@ -244,6 +254,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   }
 
   function goBack() {
+    setDirection(-1)
     setStack((current) => (current.length > 1 ? current.slice(0, -1) : current))
     setClockErrors({})
     setSubmitted(false)
@@ -256,6 +267,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
   function jumpTo(section: Section) {
     const index = stack.findIndex((item) => sectionOf(item.ask) === section)
     if (index < 0 || (index === stack.length - 1 && !readyUrl)) return
+    setDirection(-1)
     setStack((current) => current.slice(0, index + 1))
     setClockErrors({})
     setSubmitted(false)
@@ -344,8 +356,8 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     setReadyUrl(whatsappHref(message))
   }
 
-  const priceLine =
-    quote && draft.date ? formatNaira(quote.total) : room && hours ? formatNaira(room.rates[hours]) : `From ${formatNaira(fromPrice)}`
+  const priceValue = quote && draft.date ? quote.total : room && hours ? room.rates[hours] : null
+  const priceLine = priceValue === null ? `From ${formatNaira(fromPrice)}` : formatNaira(priceValue)
   const chosenLine = [
     draft.date ? formatStayDate(draft.date) : null,
     draft.start ? formatClock12(draft.start) : null,
@@ -378,7 +390,13 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
     return (
       <>
         {receipt}
-        <div id="book" className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0">
+        <motion.div
+          id="book"
+          className="panel mb-36 rounded-[1.6rem] p-4 sm:p-6 md:mb-0"
+          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 26 }}
+        >
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-ink">Ready to send</p>
         <h2 className="mt-2 font-display text-2xl font-medium leading-tight md:text-3xl">
           {whatsappReady() ? "Tap Open WhatsApp and send this message." : "Copy this booking message."}
@@ -443,7 +461,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             </button>
           </div>
         )}
-      </div>
+      </motion.div>
       </>
     )
   }
@@ -454,7 +472,7 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
 
   return (
     <>
-      <form id="book" onSubmit={onSubmit} noValidate className="panel rounded-[1.6rem] p-4 sm:p-6">
+      <form id="book" onSubmit={onSubmit} noValidate className="panel relative overflow-hidden rounded-[1.6rem] p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-gold-ink">
             Step {step} of {sections.length}
@@ -468,7 +486,14 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
         </div>
         <div className="mt-2 grid grid-cols-6 gap-1" aria-hidden="true">
           {sections.map((name, index) => (
-            <span key={name} className={`h-1.5 rounded-full motion-safe:transition-colors ${index < step ? "bg-forest" : "bg-ink/10"}`} />
+            <span key={name} className="h-1.5 overflow-hidden rounded-full bg-ink/10">
+              <motion.span
+                className="block h-full origin-left rounded-full bg-forest"
+                initial={false}
+                animate={{ scaleX: index < step ? 1 : 0 }}
+                transition={{ type: "spring", stiffness: 260, damping: 30, delay: index < step ? 0.06 : 0 }}
+              />
+            </span>
           ))}
         </div>
         <h2 id="book-question" tabIndex={-1} className="mt-1 font-display text-[1.7rem] font-medium leading-tight outline-none md:text-3xl">
@@ -483,14 +508,22 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
             </span>
           </p>
           <p data-testid="booking-total" className="font-display text-2xl leading-none md:text-3xl">
-            {priceLine}
+            {priceValue === null ? priceLine : <CountNaira value={priceValue} />}
           </p>
         </div>
 
         {answers.length > 0 ? (
           <ul className={`mt-3 flex flex-wrap gap-1.5 ${receiptNode ? "lg:hidden" : ""}`} aria-label="Your answers so far">
+            <AnimatePresence initial={false}>
             {answers.map((answer) => (
-              <li key={answer.section}>
+              <motion.li
+                key={answer.section}
+                layout
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                transition={{ type: "spring", stiffness: 500, damping: 28 }}
+              >
                 <button
                   type="button"
                   onClick={() => jumpTo(answer.section)}
@@ -500,13 +533,25 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
                   {answer.label}
                   <span aria-hidden="true" className="text-xs text-muted">✎</span>
                 </button>
-              </li>
+              </motion.li>
             ))}
+            </AnimatePresence>
           </ul>
         ) : null}
         {preset && !chosenLine.includes(preset.name) ? <p className="mt-1 text-sm text-muted">This booking is for {preset.name}.</p> : null}
 
-        <div className="choice-arrive mt-4" id="book-choices" key={`${ask.id}-${stack.length}`}>
+        <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+        <motion.div
+          className="mt-4"
+          id="book-choices"
+          key={`${ask.id}-${stack.length}`}
+          custom={direction}
+          variants={stepSlide}
+          initial="enter"
+          animate="center"
+          exit="leave"
+          transition={{ x: { type: "spring", stiffness: 380, damping: 34 }, opacity: { duration: 0.2 } }}
+        >
           {!today || !clock ? (
             <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
               <span className="sr-only">Loading the days…</span>
@@ -827,7 +872,8 @@ export function BookingForm({ rooms, defaultSlug }: { rooms: readonly Room[]; de
               </div>
             </section>
           ) : null}
-        </div>
+        </motion.div>
+        </AnimatePresence>
 
         {submitted && Object.keys({ ...errors, ...clockErrors }).length > 0 ? (
           <p role="alert" className="mt-4 text-base font-medium text-clay">

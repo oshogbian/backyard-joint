@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "framer-motion"
+import { AnimatePresence, motion } from "motion/react"
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { fieldClass, Field } from "@/components/ui/field"
@@ -118,9 +118,15 @@ export function CartButton() {
       <TrayIcon />
       <span>Order</span>
       {count > 0 ? (
-        <span className="inline-flex h-6 min-w-6 items-center justify-center bg-gold px-1.5 text-xs font-bold text-ink">
+        <motion.span
+          key={count}
+          initial={{ scale: 1.7, rotate: -12 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 14 }}
+          className="inline-flex h-6 min-w-6 items-center justify-center bg-gold px-1.5 text-xs font-bold text-ink"
+        >
           {count}
-        </span>
+        </motion.span>
       ) : null}
     </button>
   )

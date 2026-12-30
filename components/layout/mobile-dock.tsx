@@ -1,5 +1,6 @@
 "use client"
 
+import { motion } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { OrderBar } from "@/components/cart/cart"
@@ -21,12 +22,14 @@ export function MobileDock() {
       <OrderBar />
       <ul className="grid grid-cols-3">
         <li>
-          <Link href="/#book" aria-current={book ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center text-sm font-semibold", book && "text-gold-ink")}>
+          <Link href="/#book" aria-current={book ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center text-sm font-semibold", book && "text-gold-ink")}>
+            {book ? <motion.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
             Book a room
           </Link>
         </li>
         <li>
-          <Link href="/menu" aria-current={menu ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center text-sm font-semibold", menu && "text-gold-ink")}>
+          <Link href="/menu" aria-current={menu ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center text-sm font-semibold", menu && "text-gold-ink")}>
+            {menu ? <motion.span layoutId="dock-mark" className="absolute inset-x-8 top-0 h-[3px] rounded-b-full bg-gold" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
             Menu
           </Link>
         </li>

@@ -1,16 +1,17 @@
 "use client"
 
-import { AnimatePresence, motion } from "framer-motion"
+import { AnimatePresence, motion } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { site } from "@/config/site"
 import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/cn"
 import { CartButton } from "@/components/cart/cart"
 import { chatMessage } from "@/lib/messages"
 import { phoneReady, whatsappHref, whatsappReady } from "@/lib/whatsapp"
+
+const navSpring = { type: "spring", stiffness: 420, damping: 34 } as const
 
 export function Header() {
   const pathname = usePathname()
@@ -47,10 +48,11 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={cn("text-sm font-semibold", current ? "border-b-2 border-gold pb-0.5" : "text-ink")}
+                  className="relative py-1 text-sm font-semibold text-ink"
                   aria-current={current ? "page" : undefined}
                 >
                   {item.label}
+                  {current ? <motion.span layoutId="nav-underline" className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
                 </Link>
               )
             })}
@@ -82,17 +84,19 @@ export function Header() {
         <nav className="grid grid-cols-4 gap-1 md:hidden" aria-label="Mobile shortcuts">
           <Link
             href="/#book"
-            className={cn("flex min-h-11 items-center justify-center whitespace-nowrap px-0.5 text-center text-[11px] font-semibold leading-none sm:text-xs", pathname === "/" || pathname.startsWith("/rooms") ? "underline decoration-gold decoration-2 underline-offset-4" : "")}
+            className="relative flex min-h-11 items-center justify-center whitespace-nowrap px-0.5 text-center text-[11px] font-semibold leading-none sm:text-xs"
             aria-current={pathname === "/" || pathname.startsWith("/rooms") ? "page" : undefined}
           >
             Book a room
+            {pathname === "/" || pathname.startsWith("/rooms") ? <motion.span layoutId="short-underline" className="absolute inset-x-3 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
           </Link>
           <Link
             href="/menu"
-            className={cn("flex min-h-11 items-center justify-center whitespace-nowrap text-xs font-semibold", pathname.startsWith("/menu") ? "underline decoration-gold decoration-2 underline-offset-4" : "")}
+            className="relative flex min-h-11 items-center justify-center whitespace-nowrap text-xs font-semibold"
             aria-current={pathname.startsWith("/menu") ? "page" : undefined}
           >
             Menu
+            {pathname.startsWith("/menu") ? <motion.span layoutId="short-underline" className="absolute inset-x-5 bottom-2 h-0.5 rounded-full bg-gold" transition={navSpring} /> : null}
           </Link>
           <a href={whatsapp} className="flex min-h-11 items-center justify-center whitespace-nowrap text-xs font-semibold" {...(chatReady ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             WhatsApp
